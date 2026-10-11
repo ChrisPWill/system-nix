@@ -10,7 +10,10 @@
   nhWrapper = name: text:
     pkgs.writeShellApplication {
       inherit name text;
-      runtimeInputs = [config.programs.nh.package];
+      # nh shells out to Nix, so keep its client version aligned with the
+      # package used to evaluate this Home Manager configuration. This matters
+      # on standalone hosts where the system-owned Nix may be older than nh.
+      runtimeInputs = [config.programs.nh.package config.nix.package];
     };
   nhWrapperPrelude = ''
     flake=${lib.escapeShellArg flakePath}
