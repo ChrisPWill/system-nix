@@ -102,3 +102,8 @@ vim.opt.foldenable = true
 vim.opt.foldlevelstart = 2
 vim.opt.foldmethod = "expr"
 vim.opt.foldexpr = "v:lua.vim.treesitter.foldexpr()"
+-- Structural fold summaries (a folded function shows its signature, an
+-- if/else chain its branches, ...) with the line count at the end. Also
+-- window-local, so set at startup for the same reason as above; the module is
+-- only required when a fold is rendered, so this doesn't load treesitter early.
+vim.opt.foldtext = "v:lua.require'utils.treesitter.foldtext'.render()"
