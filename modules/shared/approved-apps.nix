@@ -71,6 +71,7 @@
     "foot"
     "ghostty"
     "helix"
+    "intellij-idea"
     "man-db"
     "neovim"
     "wezterm"

@@ -7,7 +7,6 @@ _: {
     "google-drive"
     "granola"
     "insomnia"
-    "intellij-idea"
     "loom"
     "rapidapi"
   ];

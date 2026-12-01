@@ -114,6 +114,7 @@ in {
     "cleanshot"
     "ghostty"
     "imageoptim"
+    "intellij-idea"
     "omniwm"
     "vivaldi"
   ];
