@@ -60,6 +60,7 @@
 
   # Editors, terminals and multiplexers
   "helix"
+  "intellij-idea"
   "man-db"
   "neovim"
   "wezterm"
