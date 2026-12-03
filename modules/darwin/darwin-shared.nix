@@ -112,12 +112,15 @@
     # Home Manager installs into /etc/profiles/per-user when nix-darwin runs
     # it, and into the user's own profile when it runs standalone.
     script = let
+      # GUI apps (Claude desktop) spawn MCP servers via `npx` without a shell,
+      # so mise's shell hook never runs. Shims are the only way they find node.
+      miseShims = lib.optionalString config.appApproved.mise ":$HOME/.local/share/mise/shims";
       userBin =
         if config.home-manager.users ? ${config.system.primaryUser}
         then "/etc/profiles/per-user/$USER/bin"
         else "$HOME/.nix-profile/bin";
     in ''
-      /bin/launchctl setenv PATH "/run/current-system/sw/bin:${userBin}:$PATH"
+      /bin/launchctl setenv PATH "/run/current-system/sw/bin:${userBin}${miseShims}:$PATH"
     '';
     serviceConfig = {
       Label = "set-gui-path";

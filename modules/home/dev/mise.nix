@@ -1,9 +1,25 @@
 {
   config,
   lib,
+  pkgs,
   ...
-}: {
-  programs.mise = lib.mkIf (config.isWorkMachine && config.appApproved.mise) {
+}: let
+  enabled = config.isWorkMachine && config.appApproved.mise;
+  shims = "${config.xdg.dataHome}/mise/shims";
+in {
+  # The Claude desktop app launches MCP servers without a shell and searches a
+  # fixed list of directories (including ~/.nix-profile/bin) for `npx`. It
+  # ignores launchd's PATH, so mise's shims are invisible to it. This wrapper
+  # puts `npx` in a directory it does search. The explicit shim path avoids
+  # the wrapper calling itself.
+  home.packages = lib.optionals enabled [
+    (pkgs.writeShellScriptBin "npx" ''
+      export PATH="${shims}:$PATH"
+      exec "${shims}/npx" "$@"
+    '')
+  ];
+
+  programs.mise = lib.mkIf enabled {
     enable = true;
 
     globalConfig = {
