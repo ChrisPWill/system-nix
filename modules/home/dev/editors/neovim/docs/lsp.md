@@ -8,8 +8,8 @@ This config leverages LSP for deep code understanding, navigation, and automated
 | :------ | :-------------------------------------- |
 | `gd`    | **Goto Definition**                     |
 | `gy`    | **Goto Type Definition**                |
-| `gr`    | **Goto References** (Snacks picker)     |
-| `gI`    | **Goto Implementation** (Snacks picker) |
+| `gr`    | **Goto References** (Snacks picker, tests hidden)     |
+| `gI`    | **Goto Implementation** (Snacks picker, tests hidden) |
 | `gD`    | **Goto Declaration**                    |
 | `K`     | **Hover Documentation**                 |
 | `<C-k>` | **Signature Help**                      |
@@ -19,9 +19,18 @@ This config leverages LSP for deep code understanding, navigation, and automated
 High-speed symbol discovery across your project.
 
 - `<leader>s` / `<leader>/s`: **Document Symbols** (Current file).
-- `<leader>S` / `<leader>/S`: **Workspace Symbols** (All files).
+- `<leader>S` / `<leader>/S`: **Workspace Symbols** (All files, tests hidden).
 - `<leader>d`: **Document Diagnostics** (Current file).
 - `<leader>D`: **Workspace Diagnostics** (All files).
+
+### Hiding test code
+
+`gr`, `gI` and `<leader>S` hide results from test files. Press `<M-t>` inside
+the picker to show or hide them (it re-runs the request). Test files are
+recognised by the neotest adapters' `is_test_file` (Python, C++, Java, Kotlin),
+plus a path fallback for TypeScript, Go and Rust `tests/` (`utils/lsp_test_filter.lua`).
+Inline tests (Rust `#[cfg(test)]`) are not filtered. Rename and
+definition are never filtered.
 
 ## 󰘦 Refactor & Replace Group (<leader>r)
 

@@ -26,8 +26,8 @@ Unlike Helix, which uses "Selection-Action," this configuration retains Neovim's
 - `gd`: Definition
 - `gy`: Type definition
 - `gD`: Declaration
-- `gr`: References
-- `gI`: Implementation
+- `gr`: References (tests hidden; `<M-t>` in picker toggles)
+- `gI`: Implementation (tests hidden; `<M-t>` in picker toggles)
 
 ## 3. Buffer & Match Management
 

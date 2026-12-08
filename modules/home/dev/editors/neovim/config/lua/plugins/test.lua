@@ -7,31 +7,38 @@ return {
 		event = "DeferredUIEnter",
 		after = function()
 			local adapters = {}
+			local path_checkable = {}
 			if nixCats("python") then
-				table.insert(
-					adapters,
-					require("neotest-python")({
-						runner = "unittest",
-					})
-				)
+				local adapter = require("neotest-python")({
+					runner = "unittest",
+				})
+				table.insert(adapters, adapter)
+				table.insert(path_checkable, adapter)
 			end
 			if nixCats("rust") then
 				table.insert(adapters, require("rustaceanvim.neotest"))
 			end
 			if nixCats("cpp") then
-				table.insert(
-					adapters,
-					require("neotest-ctest").setup({
-						-- Any options here
-					})
-				)
+				local adapter = require("neotest-ctest").setup({
+					-- Any options here
+				})
+				table.insert(adapters, adapter)
+				table.insert(path_checkable, adapter)
 			end
 			if nixCats("java") then
-				table.insert(adapters, require("neotest-java")({}))
+				local adapter = require("neotest-java")({})
+				table.insert(adapters, adapter)
+				table.insert(path_checkable, adapter)
 			end
 			if nixCats("kotlin") then
 				table.insert(adapters, require("neotest-kotlin"))
+				table.insert(path_checkable, require("neotest-kotlin"))
 			end
+			-- LSP pickers hide test results using these adapters' is_test_file.
+			-- rustaceanvim is not in path_checkable: its adapter is built
+			-- around cargo targets, not a cheap path check, so tests/ is
+			-- caught by the fallback patterns instead.
+			require("utils.lsp_test_filter").set_adapters(path_checkable)
 			require("neotest").setup({
 				log_level = vim.log.levels.DEBUG,
 				adapters = adapters,
