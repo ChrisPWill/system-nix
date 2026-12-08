@@ -249,7 +249,10 @@ return {
 					-- override above would hide ~/.gradle (gradle.properties holds the
 					-- corporate TLS trust-store settings). Pin it back explicitly.
 					env = {
-						IJ_JAVA_OPTIONS = "-Duser.home=" .. vim.fs.joinpath(base, "home"),
+						-- The bundled intellij-server.vmoptions caps the heap at 2g, which
+						-- a large Gradle workspace outgrows; find-usages then spends its
+						-- time in GC. Later flags win, so this overrides that default.
+						IJ_JAVA_OPTIONS = "-Duser.home=" .. vim.fs.joinpath(base, "home") .. " -Xmx6g",
 						GRADLE_USER_HOME = vim.env.GRADLE_USER_HOME or vim.fs.joinpath(vim.uv.os_homedir(), ".gradle"),
 					},
 				})
