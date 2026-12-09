@@ -3,36 +3,12 @@ local utils = require("utils")
 return {
 	-- Autocompletions https://github.com/saghen/blink.cmp
 	{
-		"blink.compat",
-		on_require = { "blink.compat", "blink.compat.source" },
-		after = function()
-			require("blink.compat").setup({
-				impersonate_nvim_cmp = true,
-			})
-		end,
-	},
-	{
 		"blink.cmp",
 		enabled = nixCats("general") or false,
 		event = "DeferredUIEnter",
 		on_require = { "blink", "blink.cmp" },
 		after = function()
 			vim.cmd.packadd("luasnip")
-			local hasMinuet = nixCats("local-llm") or nixCats("gemini")
-			local hasAvante = nixCats("local-llm") or nixCats("ai")
-			local defaultSources = { "snippets", "lsp", "path", "buffer" }
-			if nixCats("copilot") then
-				table.insert(defaultSources, 2, "copilot")
-			end
-			if hasMinuet then
-				table.insert(defaultSources, 2, "minuet")
-			end
-			if hasAvante then
-				table.insert(defaultSources, 2, "avante_commands")
-				table.insert(defaultSources, 3, "avante_mentions")
-				table.insert(defaultSources, 4, "avante_shortcuts")
-				table.insert(defaultSources, 5, "avante_files")
-			end
 			require("blink.cmp").setup({
 				-- 'default' (recommended) for mappings similar to built-in completions (C-y to accept)
 				-- See :h blink-cmp-config-keymap for configuring keymaps
@@ -50,8 +26,7 @@ return {
 				},
 				signature = { enabled = true },
 				sources = {
-					-- Need to find a better solution to the issue where `enabled` doesn't work as I'd hope
-					default = defaultSources,
+					default = { "snippets", "lsp", "path", "buffer" },
 					providers = {
 						-- Do not hold the menu open for an LSP response. Blink merges these
 						-- results once they arrive, so completion remains responsive across
@@ -72,52 +47,10 @@ return {
 								-- },
 							},
 						},
-						copilot = nixCats("copilot") and {
-							name = "copilot",
-							enabled = true,
-							module = "blink-copilot",
-							score_offset = 100,
-							async = true,
-						} or nil,
-						minuet = hasMinuet and {
-							name = "minuet",
-							module = "minuet.blink",
-							score_offset = 100, -- Forces LLM suggestions to the top of the menu
-							async = true,
-						} or nil,
-						avante_commands = {
-							name = "avante_commands",
-							module = "blink.compat.source",
-							score_offset = 90,
-							opts = {},
-						},
-						avante_files = {
-							name = "avante_files",
-							module = "blink.compat.source",
-							score_offset = 100,
-							opts = {},
-						},
-						avante_mentions = {
-							name = "avante_mentions",
-							module = "blink.compat.source",
-							score_offset = 1000,
-							opts = {},
-						},
-						avante_shortcuts = {
-							name = "avante_shortcuts",
-							module = "blink.compat.source",
-							score_offset = 1000,
-							opts = {},
-						},
 					},
 				},
 			})
 		end,
-	},
-	{
-		"blink-copilot",
-		enabled = nixCats("copilot") or false,
-		on_require = { "blink-copilot" },
 	},
 	{
 		"luasnip",

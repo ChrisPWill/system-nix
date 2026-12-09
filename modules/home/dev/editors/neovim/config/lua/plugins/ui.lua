@@ -168,7 +168,6 @@ return {
 				tabline = {
 					lualine_a = { { "buffers", use_mode_colors = true } },
 					lualine_b = {
-						"copilot",
 						{
 							function()
 								local clients = vim.lsp.get_clients({ bufnr = 0 })
@@ -259,8 +258,6 @@ return {
 				{ "<leader><leader>_", hidden = true },
 				{ "<leader>/", group = "Search / Pick" },
 				{ "<leader>/_", hidden = true },
-				{ "<leader>A", group = "AI" },
-				{ "<leader>A_", hidden = true },
 				{ "<leader>c", group = "Code" },
 				{ "<leader>c_", hidden = true },
 				{ "<leader>g", group = "Git" },

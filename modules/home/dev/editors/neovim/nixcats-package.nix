@@ -5,10 +5,6 @@
   luaPath,
   docsPath,
   kotlinLsp,
-  enableCopilot ? false,
-  enableLocalOllama ? false,
-  neovimProvider ? null,
-  geminiApiKeyPath ? null,
   # macOS app name (as in /Applications) that mmdc renders diagrams with.
   chromiumBrowserApp ? "Google Chrome",
 }: let
@@ -35,19 +31,11 @@
     web = true;
     java = true;
     kotlin = true;
-    copilot = enableCopilot;
   };
 
   commonExtra = {
     nixdExtras.nixpkgs = "import ${pkgs.path} {}";
     inherit docsPath;
-  };
-
-  aiWrapperArgs = lib.optionalAttrs (geminiApiKeyPath != null) {
-    gemini = [
-      "--run"
-      " 'test -f ${geminiApiKeyPath} && export GEMINI_API_KEY=$(cat ${geminiApiKeyPath})' "
-    ];
   };
 
   dependencyOverlays = [(utils.standardPluginOverlay inputs)];
@@ -127,9 +115,6 @@
         # kotlin-lsp — see config/lua/plugins/lsp/jar_viewer.lua for jar://.
         unzip
       ];
-      codex = with pkgs; [
-        codex-acp
-      ];
       # Octo shells out to gh for every GitHub call and reuses its auth.
       review = with pkgs; [
         gh
@@ -182,7 +167,6 @@
         actions-preview-nvim
         arrow-nvim
         blink-cmp
-        blink-compat
         cmp_luasnip
         conform-nvim
         friendly-snippets
@@ -228,28 +212,9 @@
       cpp = with pkgs.vimPlugins; [
         neotest-ctest
       ];
-      copilot = with pkgs.vimPlugins; [
-        blink-copilot
-        copilot-lua
-        copilot-lualine
-      ];
       python = with pkgs.vimPlugins; [
         neotest-python
         nvim-dap-python
-      ];
-      local-llm = with pkgs.vimPlugins; [
-        avante-nvim
-        dressing-nvim
-        minuet-ai-nvim
-        nui-nvim
-        render-markdown-nvim
-      ];
-      ai = with pkgs.vimPlugins; [
-        avante-nvim
-        minuet-ai-nvim
-        dressing-nvim
-        nui-nvim
-        render-markdown-nvim
       ];
     };
 
@@ -265,8 +230,6 @@
     };
 
     python3.libraries = {};
-
-    extraWrapperArgs = aiWrapperArgs;
   };
 
   packageDefinitions = {
@@ -276,33 +239,12 @@
         // {
           aliases = ["nvim" "neovim" "nv"];
         };
-      categories =
-        commonCategories
-        // {
-          ai = neovimProvider == "codex" || neovimProvider == "gemini";
-          local-llm = neovimProvider == "ollama" && enableLocalOllama;
-          codex = neovimProvider == "codex";
-          gemini = neovimProvider == "gemini";
-        };
-      extra = commonExtra;
-    };
-
-    "nvim-llm" = _: {
-      settings =
-        commonSettings
-        // {
-          aliases = ["nvl"];
-        };
-      categories =
-        commonCategories
-        // {
-          local-llm = enableLocalOllama;
-        };
+      categories = commonCategories;
       extra = commonExtra;
     };
 
     # PR review: the daily-driver language support (LSPs, formatters) so code
-    # can be explored while reviewing, without the AI integrations.
+    # can be explored while reviewing.
     "review" = _: {
       settings = commonSettings;
       categories =

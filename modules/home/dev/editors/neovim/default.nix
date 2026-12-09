@@ -10,14 +10,7 @@
     luaPath = config.lib.file.mkOutOfStoreSymlink "${config.homeModuleDir}/dev/editors/neovim/config";
     docsPath = "${config.homeModuleDir}/dev/editors/neovim/docs";
     kotlinLsp = inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.kotlin-lsp;
-    enableCopilot = config.nixCats.custom.enableCopilot;
-    enableLocalOllama = config.services.local-ollama.enable;
-    neovimProvider = config.home.ai.neovimProvider;
     chromiumBrowserApp = config.home.desktop.wm.macosBrowser;
-    geminiApiKeyPath =
-      if config.home.ai.neovimProvider == "gemini"
-      then config.sops.secrets.gemini_api_key.path
-      else null;
   };
 
   inherit (neovimPackage) mainNixCatsPackageName;
@@ -26,12 +19,6 @@ in {
   imports = [
     inputs.nixCats.homeModule
   ];
-
-  options = {
-    nixCats.custom = {
-      enableCopilot = lib.mkEnableOption "Enable Copilot in Neovim (nixCats)";
-    };
-  };
 
   config = lib.mkIf config.appApproved.neovim {
     programs = {
@@ -94,7 +81,7 @@ in {
       enable = true;
 
       addOverlays = neovimPackage.dependencyOverlays;
-      packageNames = [mainNixCatsPackageName "review"] ++ pkgs.lib.optionals config.isPersonalMachine ["leet" "nvim-llm"];
+      packageNames = [mainNixCatsPackageName "review"] ++ pkgs.lib.optionals config.isPersonalMachine ["leet"];
       luaPath = config.lib.file.mkOutOfStoreSymlink "${config.homeModuleDir}/dev/editors/neovim/config";
 
       categoryDefinitions.replace = neovimPackage.categoryDefinitions;

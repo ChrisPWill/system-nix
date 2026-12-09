@@ -25,7 +25,6 @@ The configuration is split into logical modules under `lua/` to keep `init.lua` 
 │       ├── review.lua     # PR review mode (the `review` package)
 │       └── plugins/       # Plugin specifications (loaded via lze)
 │           ├── init.lua   # Plugin entry point: consolidated specification loader
-│           ├── ai.lua     # Copilot, Minuet, Avante
 │           ├── coding.lua # Grug-far, Linting, Formatting
 │           ├── completion.lua # blink.cmp, Luasnip, Scissors
 │           ├── debug.lua  # nvim-dap and language adapters
