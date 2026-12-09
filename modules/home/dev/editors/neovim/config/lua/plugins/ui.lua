@@ -366,13 +366,16 @@ return {
 		enabled = nixCats("general") or false,
 		event = "DeferredUIEnter",
 		after = function()
-			-- Kept despite Neovim's built-in `gc` commenting (0.10+): keymaps.lua
-			-- binds `gc` to the Helix "center of window" motion, which shadows
-			-- the built-in operator, so <C-c> has to be a standalone mapping.
+			-- Commenting is <C-c> only. Both mini.comment's `gc` operator/textobject
+			-- and Neovim's built-in `gc`/`gcc` are off, so `gc` stays the Helix
+			-- "center of window" motion from keymaps.lua. mini.comment remains
+			-- because its <C-c> mapping works without any `gc` mapping.
 			require("mini.comment").setup({
 				mappings = {
+					comment = "",
 					comment_line = "<C-c>",
 					comment_visual = "<C-c>",
+					textobject = "",
 				},
 			})
 			require("mini.pairs").setup()

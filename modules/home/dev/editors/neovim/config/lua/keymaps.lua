@@ -23,6 +23,11 @@ pcall(vim.keymap.del, "n", "gri")
 pcall(vim.keymap.del, "n", "grt")
 pcall(vim.keymap.del, "n", "grx")
 
+-- `gc` is the Helix "center of window" motion (see below). The built-in `gcc`
+-- comment mapping is a longer mapping with the same prefix, so it would make
+-- every `gc` wait out 'timeoutlen'. Commenting is <C-c> (mini.comment).
+pcall(vim.keymap.del, "n", "gcc")
+
 -- Remap for dealing with word wrap
 vim.keymap.set("n", "k", "v:count == 0 ? 'gk' : 'k'", { expr = true, silent = true })
 vim.keymap.set("n", "j", "v:count == 0 ? 'gj' : 'j'", { expr = true, silent = true })
