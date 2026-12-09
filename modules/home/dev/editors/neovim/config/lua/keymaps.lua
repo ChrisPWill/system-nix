@@ -27,12 +27,6 @@ pcall(vim.keymap.del, "n", "grx")
 vim.keymap.set("n", "k", "v:count == 0 ? 'gk' : 'k'", { expr = true, silent = true })
 vim.keymap.set("n", "j", "v:count == 0 ? 'gj' : 'j'", { expr = true, silent = true })
 
--- Screenshot code (experimental, buggy)
-vim.keymap.set("v", "<leader>cs", function()
-	local ft = vim.bo.filetype
-	vim.cmd("'<,'>w !silicon --to-clipboard --language " .. ft)
-end, { desc = "Take screenshot of selection" })
-
 -- Clipboard
 vim.keymap.set({ "v", "x", "n" }, "<leader>y", '"+y', { noremap = true, silent = true, desc = "Yank to clipboard" })
 vim.keymap.set(

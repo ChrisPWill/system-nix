@@ -15,6 +15,7 @@ require("keymaps")
 require("theme")
 
 require("snacks-config")
+require("snacks-keymaps")
 
 -- Load modularized plugins
 require("plugins")
@@ -29,5 +30,6 @@ end
 
 require("autocmds")
 require("koji")
+require("screenshot")
 
 require("plugins.lsp").setup()

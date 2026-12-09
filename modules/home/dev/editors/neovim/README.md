@@ -12,12 +12,15 @@ The configuration is split into logical modules under `lua/` to keep `init.lua` 
 ├── config/                # Neovim configuration (lua, init.lua, snippets)
 │   ├── init.lua           # Entry point: sets up global state and loads modules
 │   └── lua/
-│       ├── utils/         # Shared helpers (nmap, project checks, picker test filter)
-│       ├── autocmds.lua   # Autocommands (Diagnostics, Koji terminal, etc.)
+│       ├── utils/         # Shared helpers (nmap, vcsRoot, vcs-files, picker test filter)
+│       ├── autocmds.lua   # Insert-mode diagnostics behaviour
+│       ├── koji.lua       # Conventional-commit helper for commit buffers
+│       ├── screenshot.lua # Selection -> image via silicon
 │       ├── keymaps.lua    # Global keybindings (see docs/KEYMAPS.md)
 │       ├── global-options.lua # Vim options and filetype detection
 │       ├── theme.lua      # Colour scheme (loaded before the plugin specs)
-│       ├── snacks-config.lua  # Configuration for snacks.nvim (picker, etc.)
+│       ├── snacks-config.lua  # snacks.nvim setup (and a workspace-symbols workaround)
+│       ├── snacks-keymaps.lua # Keymaps for snacks features: pickers, git helpers, explorer
 │       ├── leet-config.lua    # LeetCode setup and keymaps (personal machines only)
 │       ├── review.lua     # PR review mode (the `review` package)
 │       └── plugins/       # Plugin specifications (loaded via lze)
@@ -32,7 +35,8 @@ The configuration is split into logical modules under `lua/` to keep `init.lua` 
 │           ├── ui.lua     # lualine, which-key, mini.nvim, markview
 │           ├── vcs.lua    # gitsigns
 │           └── lsp/
-│               ├── init.lua    # lsp_on_attach logic, rustaceanvim hookup
+│               ├── init.lua    # lsp_on_attach logic, rustaceanvim hookup, setup()
+│               ├── jar_viewer.lua # Read-only jar:// source viewer
 │               └── servers.lua # Individual LSP server configurations
 └── docs/                  # Personal Knowledge Base (Markdown reference guides)
 ```

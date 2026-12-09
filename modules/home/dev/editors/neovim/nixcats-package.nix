@@ -124,7 +124,7 @@
       kotlin = with pkgs; [
         kotlinLsp
         # Unzips jar:// definition targets (JDK/library sources) resolved by
-        # kotlin-lsp — see config/lua/autocmds.lua's BufReadCmd for jar://.
+        # kotlin-lsp — see config/lua/plugins/lsp/jar_viewer.lua for jar://.
         unzip
       ];
       codex = with pkgs; [
