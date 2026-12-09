@@ -167,6 +167,7 @@
         actions-preview-nvim
         arrow-nvim
         blink-cmp
+        claudecode-nvim
         cmp_luasnip
         conform-nvim
         friendly-snippets

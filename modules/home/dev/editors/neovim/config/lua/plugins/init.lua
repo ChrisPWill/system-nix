@@ -18,6 +18,7 @@ local modules = {
 	"plugins.ui",
 	"plugins.coding",
 	"plugins.test",
+	"plugins.agent",
 	"plugins.debug",
 	"plugins.lsp.servers",
 }
