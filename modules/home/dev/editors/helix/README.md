@@ -10,6 +10,8 @@ A Helix configuration aligned with the project's **Hybrid Philosophy** to provid
 
 For Kotlin, Helix uses JetBrains' official alpha `kotlin-lsp` for diagnostics and formatting. The LSP's IntelliJ code-style engine applies the closest EditorConfig settings, including `ij_kotlin_*` properties and EditorConfig files outside source roots. No editor-side `ktlint` formatter or check is configured; repository Gradle lint tasks remain available separately.
 
+Helix starts the server through `kotlin-lsp-managed` (`kotlin-lsp-managed.nix`), which mirrors the Neovim setup: the workspace root is the nearest Gradle or Maven build file rather than the VCS root, each workspace gets its own state directory (separate from Neovim's, so the server's exclusive lock never collides), the heap is raised from the bundled 2g to 6g, and `GRADLE_USER_HOME` is pinned to `~/.gradle`. The wrapper looks for the build file upward from the directory the server is started in. Heap size and the rationale for the rest live in `neovim/docs/kotlin.md`; if you change one editor's values, change the other's.
+
 ## 󱄅 Nix Implementation
 
 The configuration is managed in `modules/home/dev/editors/helix/default.nix`. It explicitly:

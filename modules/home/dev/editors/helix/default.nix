@@ -1,8 +1,14 @@
 {
   config,
+  inputs,
+  lib,
   pkgs,
   ...
-}: {
+}: let
+  kotlinLspManaged = pkgs.callPackage ./kotlin-lsp-managed.nix {
+    kotlin-lsp = inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.kotlin-lsp;
+  };
+in {
   imports = [
     ../lsps.nix
   ];
@@ -148,6 +154,8 @@
             name = "kotlin";
             auto-format = true;
             language-servers = ["kotlin-lsp"];
+            # Nearest Gradle/Maven build file, not the VCS root (see kotlin-lsp-managed.nix).
+            roots = ["settings.gradle" "settings.gradle.kts" "build.gradle" "build.gradle.kts" "pom.xml"];
           }
         ];
 
@@ -201,7 +209,7 @@
             args = ["--stdio"];
           };
           "kotlin-lsp" = {
-            command = "kotlin-lsp";
+            command = lib.getExe kotlinLspManaged;
             args = ["--stdio"];
           };
         };
