@@ -25,12 +25,17 @@ High-speed symbol discovery across your project.
 
 ### Hiding test code
 
-`gr`, `gI` and `<leader>S` hide results from test files. Press `<M-t>` inside
-the picker to show or hide them (it re-runs the request). Test files are
-recognised by the neotest adapters' `is_test_file` (Python, C++, Java, Kotlin),
-plus a path fallback for TypeScript, Go and Rust `tests/` (`utils/lsp_test_filter.lua`).
-Inline tests (Rust `#[cfg(test)]`) are not filtered. Rename and
-definition are never filtered.
+`<M-t>` inside a picker shows or hides test files (it re-runs the search).
+
+| Picker                                                                  | Starts with tests |
+| :---------------------------------------------------------------------- | :---------------- |
+| `gr`, `gI`, `<leader>S`, `<leader>/S`, `<leader>/t` (Find Class / Type) | hidden            |
+| `<leader>f` (Files), `<leader>F` (Smart), `<leader>gf` (Git / JJ Files) | shown             |
+
+Test files are recognised by the neotest adapters' `is_test_file` (Python,
+C++, Java, Kotlin), plus a path fallback for TypeScript, Go and Rust `tests/`
+(`utils/picker_test_filter.lua`). Inline tests (Rust `#[cfg(test)]`) are not
+filtered. Rename and definition are never filtered.
 
 ## 󰘦 Refactor & Replace Group (<leader>r)
 

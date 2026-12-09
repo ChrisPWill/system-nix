@@ -38,7 +38,7 @@ return {
 			-- rustaceanvim is not in path_checkable: its adapter is built
 			-- around cargo targets, not a cheap path check, so tests/ is
 			-- caught by the fallback patterns instead.
-			require("utils.lsp_test_filter").set_adapters(path_checkable)
+			require("utils.picker_test_filter").set_adapters(path_checkable)
 			require("neotest").setup({
 				log_level = vim.log.levels.DEBUG,
 				adapters = adapters,

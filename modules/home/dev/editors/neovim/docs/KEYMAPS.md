@@ -67,11 +67,11 @@ Because `gc` is aligned with Helix for "Center of window," commenting is mapped 
 
 High-frequency actions mapped to single keys under the `<leader>` (Space) prefix:
 
-- `<leader>f`: Find files
+- `<leader>f`: Find files (`<M-t>` in the picker hides test files)
 - `<leader>gf`: Find VCS files
 - `<leader>gc`: Find changed files
 - `<leader>[f / ]f`: Previous / next changed file (Jujutsu, falling back to Git)
-- `<leader>F`: Smart find files (Files, Recents, Buffers)
+- `<leader>F`: Smart find files (Files, Recents, Buffers) (`<M-t>` hides test files)
 - `<leader>b`: Search open buffers
 - `<leader>d`: Buffer diagnostics
 - `<leader>D`: Workspace diagnostics

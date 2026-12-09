@@ -1,4 +1,5 @@
 local utils = require("utils")
+local picker_test_filter = require("utils.picker_test_filter")
 
 local function is_openable_file(item)
 	if not item.file then
@@ -140,8 +141,11 @@ vim.keymap.set("n", "<leader>gO", function()
 	})
 end, { desc = "Open in Browser (Master)" })
 
+-- File finders keep tests visible (you often open one on purpose); <M-t> in
+-- the picker hides them. `smart` names its own transform so it still runs
+-- before the test filter.
 vim.keymap.set("n", "<leader>F", function()
-	Snacks.picker.smart()
+	picker_test_filter.picker("smart", { hide_tests = false, transform = "unique_file" })
 end, { desc = "Smart Find" })
 
 vim.keymap.set("n", "<leader>b", function()
@@ -151,13 +155,14 @@ end, { desc = "Search Buffers" })
 -- ── Find ──────────────────────────────────────────────────────────────────────
 
 vim.keymap.set("n", "<leader>f", function()
-	Snacks.picker.files()
+	picker_test_filter.picker("files", { hide_tests = false })
 end, { desc = "Files" })
 
 vim.keymap.set("n", "<leader>gf", function()
 	if utils.isJujutsu() then
 		local root = utils.getProjectRoot({ ".jj" })
-		require("snacks").picker.pick({
+		picker_test_filter.picker("pick", {
+			hide_tests = false,
 			finder = "proc",
 			cwd = root,
 			cmd = "jj",
@@ -168,7 +173,7 @@ vim.keymap.set("n", "<leader>gf", function()
 			title = "Jujutsu Files",
 		})
 	else
-		Snacks.picker.git_files()
+		picker_test_filter.picker("git_files", { hide_tests = false })
 	end
 end, { desc = "Git / JJ Files" })
 
@@ -314,7 +319,7 @@ vim.keymap.set("n", "<leader>/t", function()
 		Trait = true, -- Rust
 		Module = true, -- Lua / Python
 	}
-	Snacks.picker.lsp_workspace_symbols({
+	picker_test_filter.picker("lsp_workspace_symbols", {
 		transform = function(item)
 			if not allowed_kinds[item.kind] then
 				return false

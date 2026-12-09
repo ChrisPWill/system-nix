@@ -1,6 +1,6 @@
 local M = {}
 local utils = require("utils")
-local lsp_test_filter = require("utils.lsp_test_filter")
+local picker_test_filter = require("utils.picker_test_filter")
 
 function M.on_attach(client, bufnr)
 	-- kotlin-lsp imports sizeable Gradle workspaces and serializes these extra
@@ -57,10 +57,10 @@ function M.on_attach(client, bufnr)
 		require("snacks")
 		-- Test results are hidden by default; <M-t> in the picker shows them.
 		nmap("gr", function()
-			lsp_test_filter.picker("lsp_references")
+			picker_test_filter.picker("lsp_references")
 		end, "References (no tests)")
 		nmap("gI", function()
-			lsp_test_filter.picker("lsp_implementations")
+			picker_test_filter.picker("lsp_implementations")
 		end, "Implementation (no tests)")
 		nmap("<leader>s", function()
 			Snacks.picker.lsp_symbols()
@@ -69,10 +69,10 @@ function M.on_attach(client, bufnr)
 			Snacks.picker.lsp_symbols()
 		end, "Symbols (Document)")
 		nmap("<leader>S", function()
-			lsp_test_filter.picker("lsp_workspace_symbols")
+			picker_test_filter.picker("lsp_workspace_symbols")
 		end, "Symbols (Workspace, no tests)")
 		nmap("<leader>/S", function()
-			lsp_test_filter.picker("lsp_workspace_symbols")
+			picker_test_filter.picker("lsp_workspace_symbols")
 		end, "Symbols (Workspace, no tests)")
 	end
 
