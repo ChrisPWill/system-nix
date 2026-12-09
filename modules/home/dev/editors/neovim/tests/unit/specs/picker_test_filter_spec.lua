@@ -106,7 +106,11 @@ filter.picker("files", {
 })
 picker = { opts = captured }
 ctx = { picker = picker }
-h.assert_equal(captured.transform({ text = "app/src/test/kotlin/FooTest.kt" }, ctx), false, "transform output is filtered")
+h.assert_equal(
+	captured.transform({ text = "app/src/test/kotlin/FooTest.kt" }, ctx),
+	false,
+	"transform output is filtered"
+)
 h.assert_true(captured.transform({ text = "app/src/main/kotlin/Foo.kt" }, ctx), "production file kept")
 
 -- A transform that drops an item (smart's unique_file) still wins.
