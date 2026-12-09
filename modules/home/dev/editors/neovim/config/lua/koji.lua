@@ -24,11 +24,11 @@ local function run_koji_native()
 		col = math.floor((vim.o.columns - width) / 2),
 		row = math.floor((vim.o.lines - height) / 2),
 		style = "minimal",
-		border = "rounded",
 	})
 
-	-- 3. Run termopen and hook into the native on_exit callback
-	vim.fn.termopen("koji --stdout", {
+	-- 3. Run koji in a terminal and hook into the native on_exit callback
+	vim.fn.jobstart("koji --stdout", {
+		term = true,
 		on_exit = function(_, exit_code, _)
 			-- 4. Grab the exact output left in the terminal buffer
 			local lines = vim.api.nvim_buf_get_lines(term_buf, 0, -1, false)

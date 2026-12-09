@@ -1,7 +1,7 @@
 -- Structural fold summaries: instead of Neovim's default "12 lines
 -- folded", synthesize a one-line summary from the folded node itself (a
 -- function's signature, an if/else chain's branch structure, a match/when's
--- arms, ...). Wired up via `vim.opt.foldtext` in plugins/treesitter.lua.
+-- arms, ...). Wired up via `vim.o.foldtext` in global-options.lua.
 local scope = require("utils.treesitter.scope")
 
 local M = {}
@@ -169,7 +169,7 @@ end
 -- fold summaries from.
 M.first_line = first_line
 
---- `vim.opt.foldtext` entry point (called with `v:foldstart`/`v:foldend`
+--- `vim.o.foldtext` entry point (called with `v:foldstart`/`v:foldend`
 --- set). Falls back to a plain line-count summary on any error, so a
 --- grammar quirk never breaks folding itself.
 ---@return string

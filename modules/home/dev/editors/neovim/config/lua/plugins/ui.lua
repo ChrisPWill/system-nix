@@ -115,11 +115,11 @@ return {
 						{
 							function()
 								local line_level = vim.fn.foldlevel(vim.api.nvim_win_get_cursor(0)[1])
-								local global_level = vim.opt.foldlevel:get()
+								local global_level = vim.o.foldlevel
 								return string.format("󰙅 %d 󰅩 %d", line_level, global_level)
 							end,
 							cond = function()
-								return vim.opt.foldenable:get()
+								return vim.o.foldenable
 							end,
 						},
 						{
@@ -177,7 +177,7 @@ return {
 								end
 
 								-- Heartbeat animation
-								local frame = math.floor(vim.loop.hrtime() / 120000000) % 10
+								local frame = math.floor(vim.uv.hrtime() / 120000000) % 10
 								local spinners =
 									{ "⠋", "⠙", "⠹", "⠸", "⠼", "⠴", "⠦", "⠧", "⠇", "⠏" }
 								local spinner = ""
@@ -366,6 +366,9 @@ return {
 		enabled = nixCats("general") or false,
 		event = "DeferredUIEnter",
 		after = function()
+			-- Kept despite Neovim's built-in `gc` commenting (0.10+): keymaps.lua
+			-- binds `gc` to the Helix "center of window" motion, which shadows
+			-- the built-in operator, so <C-c> has to be a standalone mapping.
 			require("mini.comment").setup({
 				mappings = {
 					comment_line = "<C-c>",

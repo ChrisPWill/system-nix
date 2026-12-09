@@ -5,11 +5,11 @@
 -- Sets how neovim will display certain whitespace characters in the editor.
 --  See `:help 'list'`
 --  and `:help 'listchars'`
-vim.opt.list = true
-vim.opt.listchars = { tab = "» ", trail = "·", nbsp = "␣" }
+vim.o.list = true
+vim.o.listchars = "tab:» ,trail:·,nbsp:␣"
 
 -- Auto reload changed file if not modified
-vim.opt.autoread = true
+vim.o.autoread = true
 vim.api.nvim_create_autocmd({ "FocusGained", "BufEnter", "CursorHold" }, {
 	pattern = "*",
 	-- checktime: checks if any buffers have been changed on disk
@@ -17,17 +17,17 @@ vim.api.nvim_create_autocmd({ "FocusGained", "BufEnter", "CursorHold" }, {
 })
 
 -- Set highlight on search
-vim.opt.hlsearch = true
+vim.o.hlsearch = true
 vim.keymap.set("n", "<Esc>", "<cmd>nohlsearch<CR>")
 
 -- Preview substitutions live, as you type!
-vim.opt.inccommand = "split"
+vim.o.inccommand = "split"
 
 -- Minimal number of screen lines to keep above and below the cursor.
-vim.opt.scrolloff = 10
+vim.o.scrolloff = 10
 
 -- Highlight the current line
-vim.opt.cursorline = true
+vim.o.cursorline = true
 
 -- Make line numbers default
 vim.wo.number = true
@@ -98,15 +98,15 @@ vim.g.netrw_banner = 0
 -- rather than from a plugin's load hook: windows that already exist when a
 -- lazy-loaded plugin runs would otherwise keep the default manual folding.
 -- vim.treesitter.foldexpr() safely reports no folds until a parser is attached.
-vim.opt.foldenable = true
-vim.opt.foldlevelstart = 2
-vim.opt.foldmethod = "expr"
-vim.opt.foldexpr = "v:lua.vim.treesitter.foldexpr()"
+vim.o.foldenable = true
+vim.o.foldlevelstart = 2
+vim.o.foldmethod = "expr"
+vim.o.foldexpr = "v:lua.vim.treesitter.foldexpr()"
 -- Structural fold summaries (a folded function shows its signature, an
 -- if/else chain its branches, ...) with the line count at the end. Also
 -- window-local, so set at startup for the same reason as above; the module is
 -- only required when a fold is rendered, so this doesn't load treesitter early.
-vim.opt.foldtext = "v:lua.require'utils.treesitter.foldtext'.render()"
+vim.o.foldtext = "v:lua.require'utils.treesitter.foldtext'.render()"
 
 -- Nunjucks templates are Jinja-flavoured HTML.
 vim.filetype.add({
@@ -114,3 +114,11 @@ vim.filetype.add({
 		njk = "html.jinja",
 	},
 })
+
+-- Rounded borders for every floating window that doesn't set its own (0.11+).
+vim.o.winborder = "rounded"
+
+-- Show the most severe diagnostics first in signs and virtual text. The
+-- insert-mode hide and cursor-hold float live in autocmds.lua; diagnostic
+-- config has no equivalent for either.
+vim.diagnostic.config({ severity_sort = true })
