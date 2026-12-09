@@ -47,8 +47,20 @@ function M.isTreefmt()
 	return M.rootHasFiles({ "treefmt.toml", ".treefmt.toml" })
 end
 
-function M.isJujutsu()
-	return M.rootHasFiles({ ".jj" })
+--- The repository kind and root for the current directory. Jujutsu wins over
+--- Git because colocated repos contain both and jj is the working tool there.
+---@return "jj"|"git"|nil kind
+---@return string? root
+function M.vcsRoot()
+	local jj = M.getProjectRoot({ ".jj" })
+	if jj then
+		return "jj", jj
+	end
+	local git = M.getProjectRoot({ ".git" })
+	if git then
+		return "git", git
+	end
+	return nil, nil
 end
 
 function M.insertIfTrue(t, exp, value)
