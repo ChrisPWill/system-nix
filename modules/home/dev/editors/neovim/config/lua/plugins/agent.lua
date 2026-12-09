@@ -35,6 +35,31 @@ local backends = {
 			})
 		end,
 		actions = {
+			-- Needs a running terminal to write into, so open one first if none
+			-- exists. Claude reads piped input once its prompt is up; the delay
+			-- covers startup, and the text is queued by the pty if it is short.
+			ask = {
+				function(mode)
+					local terminal = require("claudecode.terminal")
+					if mode == "x" then
+						vim.cmd("ClaudeCodeSend")
+					end
+					Snacks.input({ prompt = "Ask Claude" }, function(text)
+						if not text or text == "" then
+							return
+						end
+						if terminal.get_active_terminal_bufnr() then
+							terminal.send_to_terminal(text, { focus = true })
+							return
+						end
+						terminal.open()
+						vim.defer_fn(function()
+							terminal.send_to_terminal(text, { focus = true })
+						end, 1500)
+					end)
+				end,
+				"Ask (prompt)",
+			},
 			toggle = { "<cmd>ClaudeCode<cr>", "Toggle" },
 			focus = { "<cmd>ClaudeCodeFocus<cr>", "Focus" },
 			resume = { "<cmd>ClaudeCode --resume<cr>", "Resume session" },
@@ -50,9 +75,11 @@ local backends = {
 
 local backend = backends.claudecode
 
--- action name -> { lhs suffix, mode }
+-- action name -> { lhs suffix, mode(s) }. The double-tap `AA` is the most
+-- frequent action; `Aa` asks a one-off question without leaving the buffer.
 local layout = {
-	toggle = { "a", "n" },
+	toggle = { "A", "n" },
+	ask = { "a", { "n", "x" } },
 	focus = { "f", "n" },
 	resume = { "r", "n" },
 	continue = { "C", "n" },
@@ -67,9 +94,19 @@ local keys = {}
 for name, placement in pairs(layout) do
 	local action = backend.actions[name]
 	if action then
+		local rhs = action[1]
+		if type(rhs) == "function" then
+			local fn = rhs
+			-- Pass the mode through so one action can behave differently on a
+			-- visual selection.
+			rhs = function()
+				local mode = vim.fn.mode():match("^[vV\22]") and "x" or "n"
+				fn(mode)
+			end
+		end
 		table.insert(keys, {
 			"<leader>A" .. placement[1],
-			action[1],
+			rhs,
 			mode = placement[2],
 			desc = "Agent: " .. action[2],
 		})
