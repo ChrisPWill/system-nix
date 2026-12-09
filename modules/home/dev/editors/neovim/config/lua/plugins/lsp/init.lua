@@ -24,14 +24,6 @@ function M.on_attach(client, bufnr)
 		table.insert(which_key_specs, { keys, desc = desc })
 	end
 
-	-- speed up gr by removing inbuilts
-	pcall(vim.keymap.del, "n", "grn", { buffer = bufnr })
-	pcall(vim.keymap.del, "n", "grr", { buffer = bufnr })
-	pcall(vim.keymap.del, "n", "gra", { buffer = bufnr })
-	pcall(vim.keymap.del, "n", "gri", { buffer = bufnr })
-	pcall(vim.keymap.del, "n", "grt", { buffer = bufnr })
-	pcall(vim.keymap.del, "n", "grx", { buffer = bufnr })
-
 	nmap("<leader>rn", function()
 		return ":IncRename " .. vim.fn.expand("<cword>")
 	end, "Rename", { expr = true })
@@ -44,7 +36,7 @@ function M.on_attach(client, bufnr)
 		end
 	end, "Code Actions")
 
-	-- Replaces Neovim's default `grx`, which had to be removed so `gr` fires
+	-- Replaces Neovim's default `grx`, which keymaps.lua removes so `gr` fires
 	-- immediately. `<leader>c` is the Code group and `cl` is unused there.
 	if client.server_capabilities.codeLensProvider then
 		nmap("<leader>cl", vim.lsp.codelens.run, "Code Lens (Run)")

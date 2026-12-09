@@ -13,7 +13,9 @@ vim.keymap.set("n", "<C-u>", "<C-u>zz", { desc = "Scroll Up" })
 vim.keymap.set("n", "n", "nzzzv", { desc = "Next Search Result" })
 vim.keymap.set("n", "N", "Nzzzv", { desc = "Previous Search Result" })
 
--- Speed up gr by removing inbuilts (Neovim 0.11+)
+-- Speed up gr by removing inbuilts (Neovim 0.11+). These are global
+-- mappings, so they must be removed here; a buffer-local delete in on_attach
+-- finds nothing to remove.
 pcall(vim.keymap.del, "n", "grn")
 pcall(vim.keymap.del, "n", "grr")
 pcall(vim.keymap.del, "n", "gra")
