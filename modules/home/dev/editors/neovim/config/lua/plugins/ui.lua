@@ -225,6 +225,16 @@ return {
 					lualine_z = { { "tabs", use_mode_colors = true } },
 				},
 			})
+
+			-- lualine only redraws on its own events, so a fold level change
+			-- would leave the statusline stale.
+			vim.api.nvim_create_autocmd("OptionSet", {
+				group = vim.api.nvim_create_augroup("LualineFoldRefresh", { clear = true }),
+				pattern = "foldlevel",
+				callback = function()
+					pcall(require("lualine").refresh)
+				end,
+			})
 		end,
 	},
 	{

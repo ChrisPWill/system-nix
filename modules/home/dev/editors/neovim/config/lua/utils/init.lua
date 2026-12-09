@@ -98,4 +98,18 @@ function M.createHelpFloat(text)
 	return win
 end
 
+-- Show a help float for as long as `bufnr` is the current buffer.
+function M.attachHelpFloat(bufnr, text)
+	local win = M.createHelpFloat(text)
+	vim.api.nvim_create_autocmd({ "BufLeave", "BufDelete" }, {
+		buffer = bufnr,
+		once = true,
+		callback = function()
+			if win then
+				win:close()
+			end
+		end,
+	})
+end
+
 return M

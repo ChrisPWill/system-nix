@@ -104,12 +104,18 @@ end
 
 -- rustaceanvim configures itself from vim.g and attaches its own client, so
 -- it needs our on_attach handed over rather than going through lspconfig.
-function M.configure_rustaceanvim()
+local function configure_rustaceanvim()
 	vim.g.rustaceanvim = {
 		server = {
 			on_attach = M.on_attach,
 		},
 	}
+end
+
+--- Editor-wide LSP setup that isn't tied to a server's own spec.
+function M.setup()
+	configure_rustaceanvim()
+	require("plugins.lsp.jar_viewer").setup()
 end
 
 return M

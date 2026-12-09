@@ -28,5 +28,6 @@ if nixCats("review") then
 end
 
 require("autocmds")
+require("koji")
 
-require("plugins.lsp").configure_rustaceanvim()
+require("plugins.lsp").setup()

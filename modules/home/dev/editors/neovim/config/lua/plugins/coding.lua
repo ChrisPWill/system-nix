@@ -253,6 +253,36 @@ return {
 					enabled = true,
 				},
 			})
+
+			-- Grug-far buffer-local keybindings
+			vim.api.nvim_create_autocmd("FileType", {
+				group = vim.api.nvim_create_augroup("GrugFarKeybindings", { clear = true }),
+				pattern = { "grug-far" },
+				callback = function(args)
+					require("utils").attachHelpFloat(
+						args.buf,
+						"<leader>c: Close | Ctrl-Ent: Save/Close | \\w: Regex/Fixed"
+					)
+
+					-- Open location and close grug-far
+					vim.keymap.set("n", "<C-enter>", function()
+						local instance = require("grug-far").get_instance(0)
+						if instance then
+							instance:open_location()
+							instance:close()
+						end
+					end, { buffer = args.buf, desc = "Grug-far: Open location and close" })
+
+					-- Toggle --fixed-strings
+					vim.keymap.set("n", "<localleader>w", function()
+						local instance = require("grug-far").get_instance(0)
+						if instance then
+							local state = unpack(instance:toggle_flags({ "--fixed-strings" }))
+							vim.notify("grug-far: toggled --fixed-strings " .. (state and "ON" or "OFF"))
+						end
+					end, { buffer = args.buf, desc = "Grug-far: Toggle --fixed-strings" })
+				end,
+			})
 		end,
 	},
 	{
