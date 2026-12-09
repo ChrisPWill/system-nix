@@ -110,4 +110,14 @@ function M.on_attach(client, bufnr)
 	end
 end
 
+-- rustaceanvim configures itself from vim.g and attaches its own client, so
+-- it needs our on_attach handed over rather than going through lspconfig.
+function M.configure_rustaceanvim()
+	vim.g.rustaceanvim = {
+		server = {
+			on_attach = M.on_attach,
+		},
+	}
+end
+
 return M

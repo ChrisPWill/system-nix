@@ -12,11 +12,14 @@ The configuration is split into logical modules under `lua/` to keep `init.lua` 
 ├── config/                # Neovim configuration (lua, init.lua, snippets)
 │   ├── init.lua           # Entry point: sets up global state and loads modules
 │   └── lua/
-│       ├── utils.lua      # Shared helper functions (nmap, project checks)
+│       ├── utils/         # Shared helpers (nmap, project checks, picker test filter)
 │       ├── autocmds.lua   # Autocommands (Diagnostics, Koji terminal, etc.)
 │       ├── keymaps.lua    # Global keybindings (see docs/KEYMAPS.md)
-│       ├── global-options.lua # Vim options (shiftwidth, relativenumber, etc.)
+│       ├── global-options.lua # Vim options and filetype detection
+│       ├── theme.lua      # Colour scheme (loaded before the plugin specs)
 │       ├── snacks-config.lua  # Configuration for snacks.nvim (picker, etc.)
+│       ├── leet-config.lua    # LeetCode setup and keymaps (personal machines only)
+│       ├── review.lua     # PR review mode (the `review` package)
 │       └── plugins/       # Plugin specifications (loaded via lze)
 │           ├── init.lua   # Plugin entry point: consolidated specification loader
 │           ├── ai.lua     # Copilot, Minuet, Avante
@@ -29,7 +32,7 @@ The configuration is split into logical modules under `lua/` to keep `init.lua` 
 │           ├── ui.lua     # lualine, which-key, mini.nvim, markview
 │           ├── vcs.lua    # gitsigns
 │           └── lsp/
-│               ├── init.lua    # lsp_on_attach logic
+│               ├── init.lua    # lsp_on_attach logic, rustaceanvim hookup
 │               └── servers.lua # Individual LSP server configurations
 └── docs/                  # Personal Knowledge Base (Markdown reference guides)
 ```

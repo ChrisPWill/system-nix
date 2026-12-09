@@ -112,3 +112,14 @@ bracket_repeat.track_builtin_pairs()
 
 -- Window management
 vim.keymap.set("n", "<leader>w", "<C-w>", { desc = "Window management" })
+
+-- Search forward for visually selected text
+-- 'x' mode covers visual mode but not select mode
+vim.keymap.set("x", "*", [[y/\V<C-R>=substitute(escape(@@, "/\\"), "\n", "\\\\n", "ge")<CR><CR>]], {
+	desc = "Search forward for visually selected text",
+})
+
+-- Search backward for visually selected text
+vim.keymap.set("x", "#", [[y?\V<C-R>=substitute(escape(@@, "?\\"), "\n", "\\\\n", "ge")<CR><CR>]], {
+	desc = "Search backward for visually selected text",
+})

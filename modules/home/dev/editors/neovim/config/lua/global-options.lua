@@ -107,3 +107,10 @@ vim.opt.foldexpr = "v:lua.vim.treesitter.foldexpr()"
 -- window-local, so set at startup for the same reason as above; the module is
 -- only required when a fold is rendered, so this doesn't load treesitter early.
 vim.opt.foldtext = "v:lua.require'utils.treesitter.foldtext'.render()"
+
+-- Nunjucks templates are Jinja-flavoured HTML.
+vim.filetype.add({
+	extension = {
+		njk = "html.jinja",
+	},
+})
