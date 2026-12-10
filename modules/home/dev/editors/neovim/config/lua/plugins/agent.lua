@@ -67,6 +67,19 @@ local function ask(mode)
 	end)
 end
 
+-- A closed worktree's agent would otherwise keep running with nowhere to show.
+vim.api.nvim_create_autocmd("User", {
+	pattern = "WorktreeClosing",
+	callback = function(args)
+		local terminal = package.loaded["claudecode.terminal"]
+		local bufnr = terminal and terminal.get_active_terminal_bufnr()
+		if bufnr and started_in and require("utils.worktrees").is_under(args.data.root, started_in) then
+			vim.api.nvim_buf_delete(bufnr, { force = true })
+			started_in = nil
+		end
+	end,
+})
+
 local function command_here(command)
 	return function()
 		with_agent_here(function()

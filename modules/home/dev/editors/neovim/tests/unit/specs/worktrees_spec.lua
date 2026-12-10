@@ -38,4 +38,19 @@ h.assert_equal(worktrees.slug("  --kotlin/heap  "), "kotlin-heap", "slug trims s
 h.assert_equal(worktrees.slug("!!!"), "", "slug of only punctuation is empty")
 h.assert_equal(worktrees.destination("/code/repo", "fix"), "/code/repo-fix", "destination is a sibling")
 
+-- Closing a worktree must not stop a sibling's servers: "/code/repo-fix" is
+-- not inside "/code/repo".
+h.assert_true(worktrees.is_under("/code/repo", "/code/repo"), "root itself")
+h.assert_true(worktrees.is_under("/code/repo", "/code/repo/app/src"), "nested path")
+h.assert_true(not worktrees.is_under("/code/repo", "/code/repo-fix"), "sibling with shared prefix")
+local clients = {
+	{ name = "kotlin_lsp", root_dir = "/code/repo/app" },
+	{ name = "nixd", config = { root_dir = "/code/repo" } },
+	{ name = "kotlin_lsp", root_dir = "/code/repo-fix" },
+	{ name = "lua_ls" },
+}
+local under = worktrees.clients_under("/code/repo", clients)
+h.assert_equal(#under, 2, "only clients rooted inside the worktree")
+h.assert_equal(under[2].name, "nixd", "root_dir falls back to config.root_dir")
+
 print("worktrees_spec: all assertions passed")

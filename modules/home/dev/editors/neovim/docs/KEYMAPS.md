@@ -87,7 +87,7 @@ High-frequency actions mapped to single keys under the `<leader>` (Space) prefix
 Secondary tools are organized into mnemonic groups:
 
 - `<leader>/`: **Search / Pick** ([G]rep, [h]elp, [s]ymbols, Find Class / [t]ype, [u]ndo, [k]nowledge base, etc.)
-- `<leader>g`: **Git Group** (Worktree switch: `gw`, new worktree: `gW`, LazyGit: `gg`, jjui: `gj`, Tig Blame: `gb`, Inline Blame: `gl`, Stage: `gs`, Reset: `gr`, etc.)
+- `<leader>g`: **Git Group** (Worktree switch: `gw`, new worktree: `gW`, close worktree (stops its servers/agent): `gq`, LazyGit: `gg`, jjui: `gj`, Tig Blame: `gb`, Inline Blame: `gl`, Stage: `gs`, Reset: `gr`, etc.)
 - `<leader>A`: **Agent** (Claude Code via claudecode.nvim: Toggle `AA`, Ask `Aa` (n/visual; prompt box), Focus `Af`, Resume `Ar`, Continue `AC`, Model `Am`, Add file `Ab`, Send selection `As` (visual), Accept diff `Ay`, Reject diff `An`, New worktree + ask `AW`). Defined in `plugins/agent.lua`; swap agents there
 - `<leader>c`: **Code Group** (Format: `cf`, Testing: `ct`, Breakpoints: `cb`)
 - `<leader>t`: **Toggles** (Diagnostics: `td`, Formatting: `tf`, Markview: `tm`, Trouble: `tx`/`ts`/`tl`/`tq`/`tL`, Hunk context highlighting: `tg`)

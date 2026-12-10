@@ -11,6 +11,7 @@ local M = {}
 ---@field root string
 ---@field commit string?
 ---@field description string?
+---@field servers string[]? language servers running in it (picker only)
 
 --- Output of `jj workspace list -T <JJ_LIST_TEMPLATE>`. Roots come from a
 --- separate command because jj has no template field for them.
@@ -52,6 +53,46 @@ function M.parse_git_porcelain(text)
 		end
 	end
 	return entries
+end
+
+-- Servers that cost enough memory (kotlin-lsp runs with a 6g heap and keeps
+-- a separate index per root) to be worth flagging when they pile up.
+local HEAVY_SERVERS = { kotlin_lsp = true, jdtls = true }
+
+--- Whether `path` is `root` or inside it. The trailing slash matters: a
+--- sibling like `/code/repo-fix` must not count as inside `/code/repo`.
+---@param root string
+---@param path string
+---@return boolean
+function M.is_under(root, path)
+	root, path = vim.fs.normalize(root), vim.fs.normalize(path)
+	return path == root or path:sub(1, #root + 1) == root .. "/"
+end
+
+--- Clients whose workspace root is inside `root`. Neovim never stops a
+--- language server just because its last buffer closed, so these keep
+--- running after you leave a worktree.
+---@param root string
+---@param clients vim.lsp.Client[]
+---@return vim.lsp.Client[]
+function M.clients_under(root, clients)
+	local found = {}
+	for _, client in ipairs(clients) do
+		local dir = client.root_dir or (client.config and client.config.root_dir)
+		if dir and M.is_under(root, dir) then
+			table.insert(found, client)
+		end
+	end
+	return found
+end
+
+local function client_names(clients)
+	local names = {}
+	for _, client in ipairs(clients) do
+		table.insert(names, client.name)
+	end
+	table.sort(names)
+	return names
 end
 
 local function run(cmd, cwd)
@@ -115,6 +156,10 @@ function M.switch(worktree)
 		vim.cmd.tabnew()
 		vim.cmd.tcd(vim.fn.fnameescape(worktree.root))
 		vim.t.worktree = worktree.name
+	end
+
+	if not existing then
+		M.warn_heavy_servers_elsewhere(worktree.root)
 	end
 
 	local target = relative and vim.fs.joinpath(worktree.root, relative)
@@ -194,6 +239,72 @@ function M.create(on_created)
 	end)
 end
 
+--- Heavy servers belonging to other worktrees are the likeliest source of
+--- sudden memory pressure, so say so when opening another one.
+---@param current_root string
+function M.warn_heavy_servers_elsewhere(current_root)
+	local elsewhere = {}
+	for _, client in ipairs(vim.lsp.get_clients()) do
+		local dir = client.root_dir or (client.config and client.config.root_dir)
+		if HEAVY_SERVERS[client.name] and dir and not M.is_under(current_root, dir) then
+			table.insert(elsewhere, ("%s in %s"):format(client.name, vim.fn.fnamemodify(dir, ":~")))
+		end
+	end
+	if #elsewhere > 0 then
+		vim.notify(
+			"Still running elsewhere: " .. table.concat(elsewhere, ", ") .. "\n<leader>gq in that tab closes it.",
+			vim.log.levels.INFO
+		)
+	end
+end
+
+--- Close the current tab's worktree: stops its language servers (and any
+--- agent started there, via the WorktreeClosing event), wipes its buffers and
+--- closes the tab. The directory and the workspace itself are left alone.
+function M.close()
+	local _, root = utils.vcsRoot()
+	if not root then
+		return
+	end
+	if #vim.api.nvim_list_tabpages() == 1 then
+		vim.notify("This is the only tab; open another worktree first", vim.log.levels.WARN)
+		return
+	end
+
+	local buffers = {}
+	for _, buf in ipairs(vim.api.nvim_list_bufs()) do
+		local name = vim.api.nvim_buf_get_name(buf)
+		if name ~= "" and M.is_under(root, name) then
+			if vim.bo[buf].modified then
+				vim.notify("Unsaved changes in " .. vim.fn.fnamemodify(name, ":~:."), vim.log.levels.WARN)
+				return
+			end
+			table.insert(buffers, buf)
+		end
+	end
+
+	local clients = M.clients_under(root, vim.lsp.get_clients())
+	local stops = #clients > 0 and (" Stops: " .. table.concat(client_names(clients), ", ")) or ""
+
+	vim.ui.select({ "Close", "Cancel" }, {
+		prompt = "Close worktree " .. vim.fs.basename(root) .. "?" .. stops,
+	}, function(choice)
+		if choice ~= "Close" then
+			return
+		end
+		vim.api.nvim_exec_autocmds("User", { pattern = "WorktreeClosing", data = { root = root } })
+		for _, client in ipairs(clients) do
+			client:stop()
+		end
+		vim.cmd.tabclose()
+		for _, buf in ipairs(buffers) do
+			if vim.api.nvim_buf_is_valid(buf) and #vim.fn.win_findbuf(buf) == 0 then
+				vim.api.nvim_buf_delete(buf, { force = true })
+			end
+		end
+	end)
+end
+
 function M.pick()
 	local worktrees = M.list()
 	if #worktrees == 0 then
@@ -203,7 +314,9 @@ function M.pick()
 
 	local current = vim.fs.normalize(vim.fn.getcwd())
 	local items = {}
+	local all_clients = vim.lsp.get_clients()
 	for _, worktree in ipairs(worktrees) do
+		worktree.servers = client_names(M.clients_under(worktree.root, all_clients))
 		table.insert(items, {
 			text = table.concat({ worktree.name, worktree.description or "", worktree.root }, " "),
 			worktree = worktree,
@@ -224,6 +337,10 @@ function M.pick()
 				{ " " },
 				{ worktree.description or "", "SnacksPickerComment" },
 				{ "  " .. vim.fn.fnamemodify(worktree.root, ":~"), "SnacksPickerDir" },
+				{
+					#worktree.servers > 0 and ("  [" .. table.concat(worktree.servers, ", ") .. "]") or "",
+					"SnacksPickerSpecial",
+				},
 			}
 		end,
 		confirm = function(picker, item)

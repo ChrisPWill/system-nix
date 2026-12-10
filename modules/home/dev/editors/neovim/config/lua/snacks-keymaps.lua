@@ -110,6 +110,10 @@ vim.keymap.set("n", "<leader>gW", function()
 	require("utils.worktrees").create()
 end, { desc = "Worktree (new)" })
 
+vim.keymap.set("n", "<leader>gq", function()
+	require("utils.worktrees").close()
+end, { desc = "Worktree (close)" })
+
 require("utils.bracket-repeat").map_pair({ "n" }, "<leader>]f", "<leader>[f", function()
 	vcs_files.navigate(1)
 end, function()
