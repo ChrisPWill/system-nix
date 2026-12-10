@@ -102,6 +102,10 @@ vim.keymap.set("n", "<leader>gf", vcs_files.files, { desc = "Git / JJ Files" })
 
 vim.keymap.set("n", "<leader>gc", vcs_files.changed_picker, { desc = "Changed Files" })
 
+vim.keymap.set("n", "<leader>gw", function()
+	require("utils.worktrees").pick()
+end, { desc = "Worktree (switch)" })
+
 require("utils.bracket-repeat").map_pair({ "n" }, "<leader>]f", "<leader>[f", function()
 	vcs_files.navigate(1)
 end, function()

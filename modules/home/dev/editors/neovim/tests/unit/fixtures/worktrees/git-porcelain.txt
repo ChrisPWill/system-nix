@@ -1,0 +1,7 @@
+worktree /Users/me/repo
+HEAD 5f2787b0aa11bb22cc33dd44ee55ff6600112233
+branch refs/heads/main
+
+worktree /Users/me/repo-pr-7
+HEAD 1111111122222222333333334444444455555555
+detached

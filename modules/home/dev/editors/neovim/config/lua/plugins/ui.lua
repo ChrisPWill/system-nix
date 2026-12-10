@@ -67,7 +67,12 @@ return {
 				},
 				sections = {
 					lualine_a = { "mode" },
-					lualine_b = { "branch", "diff", "diagnostics" },
+					lualine_b = {
+						{ require("utils.worktrees").statusline, icon = "󰙅" },
+						"branch",
+						"diff",
+						"diagnostics",
+					},
 					lualine_c = {
 						{
 							"filename",

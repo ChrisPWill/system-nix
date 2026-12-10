@@ -1,0 +1,35 @@
+local source = debug.getinfo(1, "S").source:sub(2)
+local specs_dir = vim.fs.dirname(source)
+local unit_dir = vim.fs.dirname(specs_dir)
+local config_root = vim.fs.dirname(vim.fs.dirname(unit_dir)) .. "/config/lua"
+package.path = unit_dir .. "/?.lua;" .. config_root .. "/?.lua;" .. config_root .. "/?/init.lua;" .. package.path
+
+local h = require("helpers")
+local worktrees = require("utils.worktrees")
+
+local function read(name)
+	local file = assert(io.open(unit_dir .. "/fixtures/worktrees/" .. name))
+	local text = file:read("*a")
+	file:close()
+	return text
+end
+
+-- jj: a workspace with an empty description must still be listed.
+local jj = worktrees.parse_jj_list(read("jj-workspace-list.txt"))
+h.assert_equal(#jj, 3, "jj workspace count")
+h.assert_equal(jj[1].name, "default", "first jj workspace")
+h.assert_equal(jj[1].description, "feat: something", "jj description")
+h.assert_equal(jj[2].name, "agent-kt", "workspace with empty description is kept")
+h.assert_equal(jj[2].description, "", "empty jj description")
+h.assert_equal(jj[3].commit, "ab12cd34", "jj commit")
+
+-- git: branch is the description, a detached worktree has none.
+local git = worktrees.parse_git_porcelain(read("git-porcelain.txt"))
+h.assert_equal(#git, 2, "git worktree count")
+h.assert_equal(git[1].root, "/Users/me/repo", "git root")
+h.assert_equal(git[1].name, "repo", "git name is the directory")
+h.assert_equal(git[1].commit, "5f2787b0", "git commit is abbreviated")
+h.assert_equal(git[1].description, "main", "git branch")
+h.assert_nil(git[2].description, "detached worktree has no branch")
+
+print("worktrees_spec: all assertions passed")
