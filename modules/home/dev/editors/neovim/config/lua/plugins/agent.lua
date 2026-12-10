@@ -5,6 +5,76 @@
 -- A backend provides the plugin spec fields (`plugin`, `cmd`, `setup`) plus
 -- `actions`: the neutral operations the <leader>A keymaps are built from.
 -- Actions a backend doesn't support are simply omitted from its table.
+-- claudecode.nvim keeps one terminal for the whole editor, but Claude's
+-- sessions (and --resume) belong to the directory it starts in, and each
+-- worktree is a different directory. `started_in` records where the running
+-- terminal began so a switch to another worktree is noticed instead of the
+-- tab silently talking to an agent working somewhere else.
+local started_in
+
+--- Run `proceed(is_running)` with a Claude terminal for this tab's directory.
+--- If the running one belongs to another directory, ask before replacing it:
+--- stopping it would interrupt whatever it is doing there.
+local function with_agent_here(proceed)
+	local terminal = require("claudecode.terminal")
+	local here = vim.fn.getcwd()
+	local bufnr = terminal.get_active_terminal_bufnr()
+
+	if not bufnr then
+		started_in = here
+		return proceed(false)
+	end
+	if not started_in or started_in == here then
+		return proceed(true)
+	end
+
+	vim.ui.select({ "Restart here", "Use the running one" }, {
+		prompt = "Claude is running in " .. vim.fn.fnamemodify(started_in, ":~"),
+	}, function(choice)
+		if choice == "Restart here" then
+			vim.api.nvim_buf_delete(bufnr, { force = true })
+			started_in = here
+			vim.schedule(function()
+				proceed(false)
+			end)
+		elseif choice then
+			proceed(true)
+		end
+	end)
+end
+
+-- Opens a terminal when needed, then sends `text`. Claude reads piped input
+-- once its prompt is up, so a fresh terminal gets a delay to start.
+local function ask(mode)
+	local terminal = require("claudecode.terminal")
+	if mode == "x" then
+		vim.cmd("ClaudeCodeSend")
+	end
+	Snacks.input({ prompt = "Ask Claude" }, function(text)
+		if not text or text == "" then
+			return
+		end
+		with_agent_here(function(is_running)
+			if is_running then
+				terminal.send_to_terminal(text, { focus = true })
+				return
+			end
+			terminal.open()
+			vim.defer_fn(function()
+				terminal.send_to_terminal(text, { focus = true })
+			end, 1500)
+		end)
+	end)
+end
+
+local function command_here(command)
+	return function()
+		with_agent_here(function()
+			vim.cmd(command)
+		end)
+	end
+end
+
 local backends = {
 	-- coder/claudecode.nvim: Claude Code connects back to Neovim over a local
 	-- websocket, so it sees the current selection/file and proposes edits as
@@ -30,41 +100,30 @@ local backends = {
 					provider = "snacks",
 					split_side = "right",
 					split_width_percentage = 0.35,
+					-- The tab-local cwd, so each worktree's agent starts (and
+					-- resumes sessions) in its own directory.
+					cwd_provider = function()
+						return vim.fn.getcwd()
+					end,
 				},
 				diff_opts = { layout = "vertical" },
 			})
 		end,
 		actions = {
-			-- Needs a running terminal to write into, so open one first if none
-			-- exists. Claude reads piped input once its prompt is up; the delay
-			-- covers startup, and the text is queued by the pty if it is short.
-			ask = {
-				function(mode)
-					local terminal = require("claudecode.terminal")
-					if mode == "x" then
-						vim.cmd("ClaudeCodeSend")
-					end
-					Snacks.input({ prompt = "Ask Claude" }, function(text)
-						if not text or text == "" then
-							return
-						end
-						if terminal.get_active_terminal_bufnr() then
-							terminal.send_to_terminal(text, { focus = true })
-							return
-						end
-						terminal.open()
-						vim.defer_fn(function()
-							terminal.send_to_terminal(text, { focus = true })
-						end, 1500)
+			ask = { ask, "Ask (prompt)" },
+			new_worktree = {
+				function()
+					require("utils.worktrees").create(function()
+						ask("n")
 					end)
 				end,
-				"Ask (prompt)",
+				"New worktree and ask",
 			},
-			toggle = { "<cmd>ClaudeCode<cr>", "Toggle" },
-			focus = { "<cmd>ClaudeCodeFocus<cr>", "Focus" },
-			resume = { "<cmd>ClaudeCode --resume<cr>", "Resume session" },
-			continue = { "<cmd>ClaudeCode --continue<cr>", "Continue last session" },
-			model = { "<cmd>ClaudeCodeSelectModel<cr>", "Select model" },
+			toggle = { command_here("ClaudeCode"), "Toggle" },
+			focus = { command_here("ClaudeCodeFocus"), "Focus" },
+			resume = { command_here("ClaudeCode --resume"), "Resume session" },
+			continue = { command_here("ClaudeCode --continue"), "Continue last session" },
+			model = { command_here("ClaudeCodeSelectModel"), "Select model" },
 			add_file = { "<cmd>ClaudeCodeAdd %<cr>", "Add current file" },
 			send_selection = { "<cmd>ClaudeCodeSend<cr>", "Send selection" },
 			accept_diff = { "<cmd>ClaudeCodeDiffAccept<cr>", "Accept diff" },
@@ -80,6 +139,7 @@ local backend = backends.claudecode
 local layout = {
 	toggle = { "A", "n" },
 	ask = { "a", { "n", "x" } },
+	new_worktree = { "W", "n" },
 	focus = { "f", "n" },
 	resume = { "r", "n" },
 	continue = { "C", "n" },

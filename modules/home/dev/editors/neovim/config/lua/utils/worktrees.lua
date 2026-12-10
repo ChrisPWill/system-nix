@@ -125,6 +125,75 @@ function M.switch(worktree)
 	end
 end
 
+--- Directory-safe workspace name: "Fix the Bug!" -> "fix-the-bug".
+---@param name string
+---@return string
+function M.slug(name)
+	local slug = name:lower():gsub("[^%w]+", "-"):gsub("^%-+", ""):gsub("%-+$", "")
+	return slug
+end
+
+--- Sibling directory for a new worktree, e.g. `~/code/repo` + "fix" ->
+--- `~/code/repo-fix`, so worktrees sit beside the repo rather than inside it.
+---@param main_root string
+---@param slug string
+---@return string
+function M.destination(main_root, slug)
+	return vim.fs.joinpath(vim.fs.dirname(main_root), vim.fs.basename(main_root) .. "-" .. slug)
+end
+
+local function create_command(kind, root, slug, destination)
+	if kind == "jj" then
+		-- Start from trunk so the new workspace isn't stacked on whatever
+		-- unfinished change the current workspace has checked out.
+		return { "jj", "workspace", "add", "--name", slug, "-r", "trunk()", destination }, root
+	end
+	return { "git", "worktree", "add", "--detach", destination }, root
+end
+
+--- Prompt for a name, create a worktree beside the repo, and switch into it.
+--- `on_created` runs afterwards with the new worktree (e.g. to start an agent).
+---@param on_created? fun(worktree: Worktree)
+function M.create(on_created)
+	local kind, root = utils.vcsRoot()
+	if not kind then
+		vim.notify("Not in a jj workspace or git repository", vim.log.levels.WARN)
+		return
+	end
+
+	vim.ui.input({ prompt = "New worktree name" }, function(input)
+		local slug = input and M.slug(input) or ""
+		if slug == "" then
+			return
+		end
+
+		-- Name the directory after the main checkout, not whichever worktree
+		-- this tab happens to be in.
+		local main_root = root
+		for _, worktree in ipairs(M.list()) do
+			if worktree.name == "default" then
+				main_root = worktree.root
+			end
+		end
+		local destination = M.destination(main_root, slug)
+		local cmd, cwd = create_command(kind, root, slug, destination)
+
+		vim.system(cmd, { text = true, cwd = cwd }, function(result)
+			vim.schedule(function()
+				if result.code ~= 0 then
+					vim.notify("Creating worktree failed:\n" .. (result.stderr or ""), vim.log.levels.ERROR)
+					return
+				end
+				local worktree = { name = slug, root = destination }
+				M.switch(worktree)
+				if on_created then
+					on_created(worktree)
+				end
+			end)
+		end)
+	end)
+end
+
 function M.pick()
 	local worktrees = M.list()
 	if #worktrees == 0 then

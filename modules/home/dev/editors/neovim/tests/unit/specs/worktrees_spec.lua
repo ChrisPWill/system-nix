@@ -32,4 +32,10 @@ h.assert_equal(git[1].commit, "5f2787b0", "git commit is abbreviated")
 h.assert_equal(git[1].description, "main", "git branch")
 h.assert_nil(git[2].description, "detached worktree has no branch")
 
+-- Names become directory suffixes, so they must be filesystem-safe.
+h.assert_equal(worktrees.slug("Fix the Bug!"), "fix-the-bug", "slug punctuation and case")
+h.assert_equal(worktrees.slug("  --kotlin/heap  "), "kotlin-heap", "slug trims separators")
+h.assert_equal(worktrees.slug("!!!"), "", "slug of only punctuation is empty")
+h.assert_equal(worktrees.destination("/code/repo", "fix"), "/code/repo-fix", "destination is a sibling")
+
 print("worktrees_spec: all assertions passed")
