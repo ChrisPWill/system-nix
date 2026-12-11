@@ -1,5 +1,6 @@
 {
   config,
+  inputs,
   lib,
   pkgs,
   ...
@@ -19,7 +20,7 @@ in {
     (lib.mkIf cfg.harnessEnabled.codex {
       programs.codex = {
         enable = true;
-        package = pkgs.codex;
+        package = inputs.self.packages.${pkgs.stdenv.hostPlatform.system}.codex;
         context = sharedContext;
       };
     })
