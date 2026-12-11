@@ -114,9 +114,9 @@ function Invoke-Deployment {
             $previousIdentity = $priorGeneration.identity
         }
         $plan = @(Get-DeploymentPlan $manifest $previous $roots $stateDir -Force:$Force)
-        # Resolve replacements before creating files. Enable sign-in only after the app files are present.
+        # Resolve replacements before creating files. Register entry points after the app files are present.
         $changes = @($plan | Where-Object { $_.before -ne $_.after } | Sort-Object {
-            if ($_.file.root -eq 'startup') {
+            if ($_.file.root -in @('startup', 'programs')) {
                 if ($_.after) { 3 } else { 0 }
             } elseif ($_.before) { 1 }
             else { 2 }

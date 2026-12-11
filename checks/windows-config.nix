@@ -8,6 +8,7 @@
   inherit (home.config.windows) bundle;
   extend = module: (home.extendModules {modules = [module];}).config;
   denied = extend {approvedApps = lib.mkForce [];};
+  desktopOnly = extend {windows.desktop.gamingMode = false;};
   themed = extend {stylix.override.base0D = "123456";};
   invalidFile = path:
     extend {
@@ -33,6 +34,7 @@ in
     nativeBuildInputs = [pkgs.powershell pkgs.lua pkgs.kanata (pkgs.python3.withPackages (ps: [ps.pyyaml]))];
   } (
     assert denied.windows.packages == {} && denied.windows.files == {};
+    assert !(desktopOnly.windows.files ? gaming-shortcut);
     assert rejects (invalidFile ".GLZR/glazewm/config.yaml");
     assert lib.all (path: rejects (invalidFile path)) ["../escape" "/absolute" "C:/absolute" "a\\b" "a/CON.txt"]; ''
       python ${../modules/windows/tests/config.py} ${bundle} ${themed.windows.bundle} ${colors}

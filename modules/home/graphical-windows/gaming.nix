@@ -1,6 +1,7 @@
 {
   config,
   lib,
+  pkgs,
   ...
 }: let
   cfg = config.windows.desktop;
@@ -12,6 +13,12 @@
     path = "system-nix/desktop/${name}";
     owner = "desktop";
   };
+  gamingShortcut =
+    pkgs.runCommand "toggle-gaming-mode.lnk" {
+      nativeBuildInputs = [pkgs.python3];
+    } ''
+      python ${./gaming-shortcut.py} "$out"
+    '';
   command = mode:
     lib.replaceStrings ["\n"] ["\r\n"] ''
       @echo off
@@ -57,6 +64,12 @@ in {
       // lib.optionalAttrs cfg.gamingMode {
         gaming-mode = desktopFile "windows-gaming-mode.cmd" // {text = command "Gaming";};
         toggle-mode = desktopFile "windows-toggle-mode.cmd" // {text = command "Toggle";};
+        gaming-shortcut = {
+          root = "programs";
+          path = "Toggle Gaming Mode.lnk";
+          owner = "desktop";
+          source = gamingShortcut;
+        };
       };
   };
 }

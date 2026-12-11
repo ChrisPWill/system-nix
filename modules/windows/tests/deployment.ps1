@@ -21,6 +21,7 @@ $roots = @{
     localappdata = Join-Path $testDir 'local appdata'
     appdata = Join-Path $testDir 'appdata'
     startup = Join-Path $testDir 'startup'
+    programs = Join-Path $testDir 'programs'
 }
 function Get-WindowsRoots { $roots }
 function Invoke-WinGet([string[]]$Arguments) {
@@ -65,6 +66,16 @@ try {
     }
     if (Test-Path -LiteralPath (Join-Path $Bundle 'manifest.json')) {
         $built = Read-Bundle $Bundle $roots $stateDir
+        if ([Environment]::OSVersion.Platform -eq 'Win32NT') {
+            $managedLink = $built.files | Where-Object name -eq 'gaming-shortcut'
+            $linkPath = Join-Path $testDir $managedLink.path
+            [IO.File]::Copy((Join-Path $Bundle $managedLink.payload), $linkPath)
+            $shortcut = (New-Object -ComObject WScript.Shell).CreateShortcut($linkPath)
+            $hotkey = ($shortcut.Hotkey.Split('+') | Sort-Object) -join '+'
+            Assert-Equal $hotkey 'Alt+Ctrl+G+Shift'
+            $target = [Environment]::ExpandEnvironmentVariables($shortcut.TargetPath)
+            Assert-Equal $target (Join-Path $env:LOCALAPPDATA 'system-nix\desktop\windows-toggle-mode.cmd')
+        }
         foreach ($file in $built.files | Where-Object { $_.path -like '*.ps1' }) {
             $tokens = $null
             $errors = $null

@@ -10,7 +10,7 @@
     type = types.nullOr types.str;
     default = null;
   };
-  roots = ["profile" "appdata" "localappdata" "startup"];
+  roots = ["profile" "appdata" "localappdata" "startup" "programs"];
   validPath = path:
     lib.all (part:
       part

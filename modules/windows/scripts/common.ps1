@@ -8,6 +8,7 @@ function Get-WindowsRoots {
         appdata = [Environment]::GetFolderPath('ApplicationData')
         localappdata = [Environment]::GetFolderPath('LocalApplicationData')
         startup = [Environment]::GetFolderPath('Startup')
+        programs = [Environment]::GetFolderPath('Programs')
     }
 }
 
@@ -96,6 +97,9 @@ function Get-ManagedDestination($Roots, $File, $StateDir) {
     if (($underStartup -or $File.root -eq 'startup') -and
         ($File.root -ne 'startup' -or $File.path -ne 'system-nix-desktop.cmd')) {
         throw "Unsupported startup destination: $path"
+    }
+    if ($File.root -eq 'programs' -and $File.path -ne 'Toggle Gaming Mode.lnk') {
+        throw "Unsupported Start menu destination: $path"
     }
     $path
 }

@@ -61,13 +61,16 @@ Caps Lock taps Escape, holds left Win+Alt, and double-tap-holds left Win+Alt+Shi
 | Leader + Backspace                              | Close the focused window.                                                    |
 | Leader + Ctrl + T/R/B/M                         | Open WezTerm, Flow Launcher, the default browser at Google, or Task Manager. |
 | Leader + Period/Comma, Shifted Leader + N       | Open Explorer, Windows Settings, or Notepad.                                 |
+| Leader + Space                                  | Switch between side-by-side and stacked tiling.                              |
+| Shifted Leader + /                              | Open the generated shortcut guide.                                           |
+| Shifted Leader + R                              | Reload GlazeWM.                                                              |
 | Win + V, Win + L                                | Open Windows Clipboard History or lock the screen.                           |
 
 Windows reserves several Win+Alt chords for Game Bar, Snap, the calendar and the microphone. GlazeWM handles the workspace number chords with its desktop keyboard hook. Verify them on your keyboard layout, including the OEM punctuation keys and the taskbar jump-list chords. GlazeWM uses split tiling. Column consumption, preset column widths, the overview, and the WSL notes capture service are deferred. Win+V may prompt you to enable clipboard history. [GlazeWM configuration](https://github.com/glzr-io/glazewm#config-documentation), [Windows keyboard shortcuts](https://support.microsoft.com/en-us/accessibility/windows/keyboard-shortcuts-in-windows)
 
 ## Gaming mode
 
-Run `windows-gaming-mode.cmd`, `windows-desktop-mode.cmd`, or `windows-toggle-mode.cmd` from `%LOCALAPPDATA%\system-nix\desktop`. You can create shortcuts to these files for quick access in Windows.
+Press **Ctrl+Alt+Shift+G** or search Start for **Toggle Gaming Mode**. The Start menu shortcut works with the desktop apps stopped. You can also run `windows-gaming-mode.cmd`, `windows-desktop-mode.cmd`, or `windows-toggle-mode.cmd` from `%LOCALAPPDATA%\system-nix\desktop`. Sign out and back in if Explorer has yet to pick up the shortcut key.
 
 Gaming mode stops managed Kanata, asks YASB and GlazeWM to exit, and waits for the processes to close. Start it before opening a game. The desktop command restores the components that were running when you entered gaming mode. The selection persists across sign-ins. If a stop or restore fails, address the reported app and rerun that mode. Flow Launcher opens on demand. Use its tray **Exit** command before gaming if its own hotkeys or plugins are active.
 

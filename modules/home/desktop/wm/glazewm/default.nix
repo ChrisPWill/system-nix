@@ -8,10 +8,13 @@
   wm = config.home.desktop.wm;
   yaml = pkgs.formats.yaml {};
   color = name: "#${config.lib.stylix.colors.${name}}";
-  sharedBindings = map (bind: {
-    bindings = [(wm.lib.toGlazeKey bind.key)];
-    commands = [bind.glazewm];
-  }) (lib.filter (bind: bind.glazewm != null) wm.keybinds);
+  glazeBindings = lib.filter (bind: bind.glazewm != null) wm.keybinds;
+  sharedBindings =
+    map (bind: {
+      bindings = [(wm.lib.toGlazeKey bind.key)];
+      commands = [bind.glazewm];
+    })
+    glazeBindings;
   keys = lib.concatMap (bind: map (key: lib.concatStringsSep "+" (lib.sort builtins.lessThan (lib.splitString "+" (lib.toLower key)))) bind.bindings) cfg.settings.keybindings;
 in {
   imports = [../shared-keybinds.nix];
@@ -30,6 +33,13 @@ in {
   };
 
   config = lib.mkIf (config.windows.enable && cfg.enable && config.appApproved.glazewm) {
+    home.desktop.wm.keybinds = [
+      {
+        key = "cmd+alt+shift-r";
+        glazewm = "wm-reload-config";
+        description = "Reload GlazeWM";
+      }
+    ];
     windows = {
       programs.glazewm.settings = {
         general = {
@@ -67,13 +77,25 @@ in {
         id = "glzr-io.glazewm";
         scope = "machine";
       };
-      files.glazewm = {
-        root = "profile";
-        path = ".glzr/glazewm/config.yaml";
-        owner = "glazewm";
-        activation = "glazewm";
-        source = assert lib.assertMsg (lib.length keys == lib.length (lib.unique keys)) "Duplicate GlazeWM keybinding.";
-          yaml.generate "glazewm.yaml" cfg.settings;
+      files = {
+        glazewm = {
+          root = "profile";
+          path = ".glzr/glazewm/config.yaml";
+          owner = "glazewm";
+          activation = "glazewm";
+          source = assert lib.assertMsg (lib.length keys == lib.length (lib.unique keys)) "Duplicate GlazeWM keybinding.";
+            yaml.generate "glazewm.yaml" cfg.settings;
+        };
+        glazewm-shortcuts = {
+          root = "localappdata";
+          path = "system-nix/desktop/glazewm-shortcuts.txt";
+          owner = "glazewm";
+          text = import ./shortcut-guide.nix {
+            inherit lib;
+            bindings = glazeBindings;
+            inherit (config.windows.desktop) gamingMode;
+          };
+        };
       };
     };
   };

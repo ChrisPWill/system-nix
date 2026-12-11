@@ -150,6 +150,7 @@
       minus = "oem_minus";
       equal = "oem_plus";
       comma = "oem_comma";
+      slash = "oem_question";
     };
     base = lib.toLower (parseBaseKey keyStr);
   in
@@ -312,6 +313,7 @@ in {
           }
           {
             key = "cmd+alt+shift-slash";
+            glazewm = ''shell-exec notepad.exe "%LOCALAPPDATA%/system-nix/desktop/glazewm-shortcuts.txt"'';
             niri = "show-hotkey-overlay;";
             omni = omni "open-command-palette";
           }
@@ -625,6 +627,7 @@ in {
           }
           {
             key = "cmd+alt-space";
+            glazewm = "toggle-tiling-direction";
             niri = "switch-preset-column-width;";
             omni = omni "cycle-size forward";
           }

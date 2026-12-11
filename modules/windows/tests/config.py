@@ -2,6 +2,7 @@ import hashlib
 import json
 import pathlib
 import re
+import struct
 import sys
 
 import yaml
@@ -20,7 +21,7 @@ assert manifest["packages"]["yasb"]["scope"] == "machine"
 destinations = set()
 for entry in manifest["files"]:
     assert entry.keys() == {"name", "owner", "path", "root", "activation", "payload", "sha256"}
-    assert entry["root"] in {"profile", "appdata", "localappdata", "startup"}
+    assert entry["root"] in {"profile", "appdata", "localappdata", "startup", "programs"}
     segments = entry["path"].split("/")
     assert all(
         segment and not segment.endswith((".", " ")) and
@@ -42,6 +43,16 @@ for entry in glaze["keybindings"]:
         normalized = tuple(sorted(key.lower().split("+")))
         assert normalized not in bindings, key
         bindings[normalized] = entry["commands"]
+assert bindings[("lalt", "lwin", "space")] == ["toggle-tiling-direction"]
+assert bindings[("lalt", "lwin", "r", "shift")] == ["wm-reload-config"]
+assert "glazewm-shortcuts.txt" in bindings[("lalt", "lwin", "oem_question", "shift")][0]
+guide = (bundle / "files/glazewm-shortcuts").read_text()
+assert "Leader + Space" in guide and "Ctrl + Alt + Shift + G" in guide
+shortcut = (bundle / "files/gaming-shortcut").read_bytes()
+assert struct.unpack_from("<H", shortcut, 0x40)[0] == 0x0747
+assert rb"%LOCALAPPDATA%\system-nix\desktop\windows-toggle-mode.cmd" in shortcut
+assert ("programs", "toggle gaming mode.lnk") in destinations
+
 for workspace in range(1, 16):
     assert [f"focus --workspace {workspace}"] in bindings.values()
     assert [f"move --workspace {workspace}"] in bindings.values()
