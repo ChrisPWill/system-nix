@@ -35,25 +35,40 @@ function Get-FileHashValue($Path) {
     return $null
 }
 
-function Write-ReplacedFile($Path, [scriptblock]$WriteStage) {
+function Write-ReplacedFile($Path, [scriptblock]$WriteStage, [scriptblock]$CheckDestination = {}) {
     $directory = [IO.Path]::GetDirectoryName($Path)
     $null = [IO.Directory]::CreateDirectory($directory)
     $stage = Join-Path $directory ('.system-nix-' + [guid]::NewGuid().ToString('N') + '.tmp')
     try {
         & $WriteStage $stage
-        if ([IO.File]::Exists($Path)) { [IO.File]::Replace($stage, $Path, [NullString]::Value) }
-        else { [IO.File]::Move($stage, $Path) }
+        $retryDelays = @(0, 100, 250, 500)
+        foreach ($delay in $retryDelays) {
+            if ($delay) { Start-Sleep -Milliseconds $delay }
+            & $CheckDestination
+            try {
+                if ([IO.File]::Exists($Path)) { [IO.File]::Replace($stage, $Path, [NullString]::Value) }
+                else { [IO.File]::Move($stage, $Path) }
+                return
+            } catch {
+                $failure = $_.Exception.GetBaseException()
+                $fileInUse = [Environment]::OSVersion.Platform -eq 'Win32NT' -and
+                    $failure -is [IO.IOException] -and ($failure.HResult -band 0xffff) -in @(32, 33, 1175)
+                if ($fileInUse -and $delay -ne $retryDelays[-1]) { continue }
+                $hint = if ($fileInUse) { ' Close the app or editor using this file and try again.' } else { '' }
+                throw [IO.IOException]::new("Could not replace '${Path}': $($failure.Message)$hint", $failure)
+            }
+        }
     } finally {
         if ([IO.File]::Exists($stage)) { [IO.File]::Delete($stage) }
     }
 }
 
-function Copy-VerifiedFile($Source, $Destination, $Hash) {
+function Copy-VerifiedFile($Source, $Destination, $Hash, [scriptblock]$CheckDestination = {}) {
     Write-ReplacedFile $Destination {
         param($stage)
         [IO.File]::Copy($Source, $stage)
         if ((Get-FileHashValue $stage) -ne $Hash) { throw "Staged hash mismatch: $Destination" }
-    }
+    } $CheckDestination
     if ((Get-FileHashValue $Destination) -ne $Hash) { throw "Deployed hash mismatch: $Destination" }
 }
 

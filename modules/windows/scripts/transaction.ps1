@@ -67,8 +67,11 @@ function Undo-Generation($StateDir, $StatePath, $State, $Roots, [switch]$DryRun,
         $path = $item.path
         if ((Get-FileHashValue $path) -ne $item.live) { throw "File changed during rollback: $path" }
         if ($item.live -eq $change.before) { continue }
-        if ($change.before) { Copy-VerifiedFile $item.backup $path $change.before }
-        else { [IO.File]::Delete($path) }
+        if ($change.before) {
+            Copy-VerifiedFile $item.backup $path $change.before {
+                if ((Get-FileHashValue $path) -ne $item.live) { throw "File changed during rollback: $path" }
+            }
+        } else { [IO.File]::Delete($path) }
     }
     Invoke-Reload @($restore | Where-Object { $_.change.before } | ForEach-Object { $_.change.file.activation })
     if ($pending) { $State.pending = $null }
@@ -111,7 +114,13 @@ function Invoke-Deployment {
             $previousIdentity = $priorGeneration.identity
         }
         $plan = @(Get-DeploymentPlan $manifest $previous $roots $stateDir -Force:$Force)
-        $changes = @($plan | Where-Object { $_.before -ne $_.after })
+        # Resolve replacements before creating files. Enable sign-in only after the app files are present.
+        $changes = @($plan | Where-Object { $_.before -ne $_.after } | Sort-Object {
+            if ($_.file.root -eq 'startup') {
+                if ($_.after) { 3 } else { 0 }
+            } elseif ($_.before) { 1 }
+            else { 2 }
+        }, { $_.file.name })
         $packages = @(Get-PackagePlan $manifest.packages)
         foreach ($entry in $packages) {
             $manual = if ($entry.package.manual -or $entry.package.scope -eq 'machine') { ' (manual provisioning)' } else { '' }
@@ -176,16 +185,20 @@ function Invoke-Deployment {
                 $change.started = $true
                 Write-JsonFile $generationPath $generation
                 if ($change.after) {
-                    Copy-VerifiedFile (Resolve-ManagedPath $Bundle $change.file.payload) $path $change.after
+                    Copy-VerifiedFile (Resolve-ManagedPath $Bundle $change.file.payload) $path $change.after {
+                        if ((Get-FileHashValue $path) -ne $change.before) { throw "File changed during deployment: $path" }
+                    }
                 } else { [IO.File]::Delete($path) }
             }
             Invoke-Reload @($changes | Where-Object after | ForEach-Object { $_.file.activation })
             $generation.outcome = 'complete'
             Write-JsonFile $generationPath $generation
         } catch {
+            $failure = $_
             $generation.outcome = 'failed'
-            Write-JsonFile $generationPath $generation
-            throw "Generation $id failed: $_ Use --rollback to recover configuration files. Package changes remain installed."
+            try { Write-JsonFile $generationPath $generation }
+            catch { Write-Warning "Could not record the failure in the deployment journal: $_" }
+            throw "Generation $id failed: $failure Use --rollback to recover configuration files. Package changes remain installed."
         }
 
         $history = @($id) + @($state.history)

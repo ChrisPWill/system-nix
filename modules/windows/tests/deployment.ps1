@@ -121,6 +121,43 @@ try {
     $script:failReload = $false
     Invoke-Deployment -Bundle $fixture -Rollback
 
+    if ([Environment]::OSVersion.Platform -eq 'Win32NT') {
+        $startupPath = Join-Path $roots.startup 'system-nix-desktop.cmd'
+        $startupSource = Join-Path $fixture 'files/startup'
+        [IO.File]::WriteAllText($startupSource, '@echo off')
+        $startup = @{
+            name = 'startup'; owner = 'test'; root = 'startup'; path = 'system-nix-desktop.cmd'
+            payload = 'files/startup'; activation = $null; sha256 = Get-FileHashValue $startupSource
+        }
+        $manifest.files += $startup
+        Set-Fixture 'locked update'
+        $testLockedHandle = [IO.File]::Open($path, 'Open', 'Read', 'ReadWrite')
+        try {
+            $message = 'Could not replace .*' + [regex]::Escape([IO.Path]::GetFileName($path)) + '.*Close the app'
+            Assert-Failure { Deploy } $message
+            Assert-Equal ([IO.File]::ReadAllText($path)) 'third'
+            Assert-Equal (Test-Path -LiteralPath $startupPath) $false
+            Invoke-Deployment -Bundle $fixture -Rollback
+
+            # Release the NTFS handle when deployment reaches its first retry.
+            $script:retryCount = 0
+            function Start-Sleep($Milliseconds) {
+                $script:retryCount++
+                $testLockedHandle.Dispose()
+            }
+            Deploy
+            Assert-Equal $script:retryCount 1
+            Assert-Equal ([IO.File]::ReadAllText($path)) 'locked update'
+            Assert-Equal (Test-Path -LiteralPath $startupPath) $true
+            Invoke-Deployment -Bundle $fixture -Rollback
+            Assert-Equal (Test-Path -LiteralPath $startupPath) $false
+        } finally {
+            $testLockedHandle.Dispose()
+            Remove-Item -LiteralPath Function:Start-Sleep -ErrorAction SilentlyContinue
+        }
+        $manifest.files = @($manifest.files[0])
+    }
+
     $otherSource = Join-Path $fixture 'files/untouched'
     [IO.File]::WriteAllText($otherSource, 'untouched')
     $untouched = $manifest.files[0].Clone()
@@ -131,13 +168,13 @@ try {
     $manifest.files += $untouched
     Set-Fixture 'fifth'
     $copy = (Get-Command Copy-VerifiedFile).ScriptBlock
-    function Copy-VerifiedFile($Source, $Destination, $Hash) {
+    function Copy-VerifiedFile($Source, $Destination, $Hash, [scriptblock]$CheckDestination = {}) {
         if ($Destination.EndsWith('untouched.txt')) {
             # Model another writer racing with recovery. The planned file was never copied.
             [IO.File]::WriteAllText($Destination, 'other writer')
             throw 'simulated interruption during copy'
         }
-        & $copy $Source $Destination $Hash
+        & $copy $Source $Destination $Hash $CheckDestination
     }
     Assert-Failure { Deploy } 'interruption during copy'
     $pendingDir = Get-GenerationDirectory $stateDir (Read-JsonFile $statePath).pending
