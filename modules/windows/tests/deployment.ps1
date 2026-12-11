@@ -16,6 +16,7 @@ function Assert-Failure([scriptblock]$Operation, $Pattern) {
 }
 
 $testDir = Join-Path ([IO.Path]::GetTempPath()) ('system nix ' + [guid]::NewGuid())
+$null = [IO.Directory]::CreateDirectory($testDir)
 $roots = @{
     profile = Join-Path $testDir ('d' + [char]0x00fc + 'sk')
     localappdata = Join-Path $testDir 'local appdata'
