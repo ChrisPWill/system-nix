@@ -1,0 +1,129 @@
+{
+  config,
+  lib,
+  pkgs,
+  ...
+}: let
+  inherit (lib) mkEnableOption mkIf mkOption types;
+  cfg = config.windows;
+  nullableString = mkOption {
+    type = types.nullOr types.str;
+    default = null;
+  };
+  roots = ["profile" "appdata" "localappdata" "startup"];
+  validPath = path:
+    lib.all (part:
+      part
+      != ""
+      && builtins.match ".*[<>:\"|?*\\\\[:cntrl:]].*" part == null
+      && builtins.match ".*[. ]" part == null
+      && builtins.match " *(con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³]|conin\\$|conout\\$) *(\\..*)?" (lib.toLower part) == null)
+    (lib.splitString "/" path);
+  destination = file: lib.toLower "${file.root}/${file.path}";
+  files = lib.mapAttrsToList (name: file:
+    file
+    // {
+      inherit name;
+      payload = "files/${name}";
+    })
+  cfg.files;
+  assertions =
+    map (file: {
+      assertion =
+        builtins.match "[A-Za-z0-9][A-Za-z0-9._-]*" file.name
+        != null
+        && validPath file.name
+        && validPath file.path
+        && (file.text == null) != (file.source == null);
+      message = "Invalid Windows file declaration: ${file.name}. Choose one source and a safe relative destination.";
+    })
+    files
+    ++ [
+      {
+        assertion = lib.length (lib.unique (map destination files)) == lib.length files;
+        message = "Windows managed file destinations must be unique (case-insensitive).";
+      }
+    ];
+  manifest = pkgs.writeText "windows-manifest.json" (builtins.toJSON {
+    schemaVersion = 1;
+    inherit (cfg) profile;
+    inherit (cfg) retainGenerations packages;
+    files = map (file: removeAttrs file ["source" "text"]) files;
+  });
+in {
+  options.windows = {
+    enable = mkEnableOption "the explicit native Windows deployment bundle";
+    profile = mkOption {
+      type = types.str;
+      default = config.home.username;
+      description = "Profile name recorded in the deployment manifest.";
+    };
+    bundle = mkOption {
+      type = types.package;
+      readOnly = true;
+      description = "Immutable bundle for explicit native Windows deployment.";
+    };
+    retainGenerations = mkOption {
+      type = types.ints.between 1 25;
+      default = 5;
+      description = "Number of configuration deployments available for rollback.";
+    };
+    packages = mkOption {
+      default = {};
+      type = types.attrsOf (types.submodule {
+        options = {
+          id = mkOption {type = types.strMatching "[A-Za-z0-9][A-Za-z0-9._+-]*";};
+          version = nullableString;
+          source = mkOption {
+            type = types.strMatching "[A-Za-z0-9][A-Za-z0-9._-]*";
+            default = "winget";
+          };
+          scope = mkOption {
+            type = types.nullOr (types.enum ["user" "machine"]);
+            default = null;
+          };
+          manual = mkEnableOption "installation outside the unprivileged WinGet workflow";
+        };
+      });
+    };
+    files = mkOption {
+      default = {};
+      type = types.attrsOf (types.submodule {
+        options = {
+          root = mkOption {type = types.enum roots;};
+          path = mkOption {type = types.str;};
+          source = mkOption {
+            type = types.nullOr types.path;
+            default = null;
+          };
+          text = nullableString;
+          owner = nullableString;
+          activation = mkOption {
+            type = types.nullOr (types.enum ["glazewm" "yasb"]);
+            default = null;
+          };
+        };
+      });
+    };
+  };
+
+  config = mkIf cfg.enable {
+    inherit assertions;
+
+    windows.bundle = assert lib.all (entry: lib.assertMsg entry.assertion entry.message) assertions;
+      pkgs.runCommand "system-nix-windows" {
+        nativeBuildInputs = [pkgs.python3];
+      } ''
+        mkdir -p "$out/files"
+        cp ${./scripts}/*.ps1 "$out/"
+        ${lib.concatMapStringsSep "\n" (file: let
+          source =
+            if file.source == null
+            then pkgs.writeText file.name file.text
+            else file.source;
+        in "cp ${lib.escapeShellArg (toString source)} \"$out\"/${lib.escapeShellArg file.payload}")
+        files}
+        python ${./seal.py} ${manifest} "$out"
+      '';
+  };
+}

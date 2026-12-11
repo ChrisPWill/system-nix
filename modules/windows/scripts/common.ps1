@@ -1,0 +1,175 @@
+Set-StrictMode -Version Latest
+$ErrorActionPreference = 'Stop'
+
+function Get-WindowsRoots {
+    @{
+        profile = [Environment]::GetFolderPath('UserProfile')
+        appdata = [Environment]::GetFolderPath('ApplicationData')
+        localappdata = [Environment]::GetFolderPath('LocalApplicationData')
+        startup = [Environment]::GetFolderPath('Startup')
+    }
+}
+
+function Resolve-ManagedPath($Root, $Relative) {
+    if (!$Root -or ![IO.Path]::IsPathRooted($Root)) { throw "Missing absolute root for $Relative" }
+    foreach ($segment in $Relative.Split('/')) {
+        if (!$segment -or $segment -match '[<>:"|?*\\\x00-\x1f]|[. ]$' -or
+            $segment -match '^ *(con|prn|aux|nul|com[0-9\u00b9\u00b2\u00b3]|lpt[0-9\u00b9\u00b2\u00b3]|conin\$|conout\$) *(\.|$)') {
+            throw "Unsafe relative path: $Relative"
+        }
+        $Root = Join-Path $Root $segment
+        $item = Get-Item -LiteralPath $Root -Force -ErrorAction SilentlyContinue
+        if ($item -and ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) {
+            throw "Refusing to traverse reparse point: $Root"
+        }
+    }
+    [IO.Path]::GetFullPath($Root)
+}
+
+function Get-FileHashValue($Path) {
+    if (Test-Path -LiteralPath $Path -PathType Leaf) {
+        return (Get-FileHash -LiteralPath $Path -Algorithm SHA256).Hash.ToLowerInvariant()
+    }
+    if (Test-Path -LiteralPath $Path) { throw "Expected a file: $Path" }
+    return $null
+}
+
+function Write-ReplacedFile($Path, [scriptblock]$WriteStage) {
+    $directory = [IO.Path]::GetDirectoryName($Path)
+    $null = [IO.Directory]::CreateDirectory($directory)
+    $stage = Join-Path $directory ('.system-nix-' + [guid]::NewGuid().ToString('N') + '.tmp')
+    try {
+        & $WriteStage $stage
+        if ([IO.File]::Exists($Path)) { [IO.File]::Replace($stage, $Path, [NullString]::Value) }
+        else { [IO.File]::Move($stage, $Path) }
+    } finally {
+        if ([IO.File]::Exists($stage)) { [IO.File]::Delete($stage) }
+    }
+}
+
+function Copy-VerifiedFile($Source, $Destination, $Hash) {
+    Write-ReplacedFile $Destination {
+        param($stage)
+        [IO.File]::Copy($Source, $stage)
+        if ((Get-FileHashValue $stage) -ne $Hash) { throw "Staged hash mismatch: $Destination" }
+    }
+    if ((Get-FileHashValue $Destination) -ne $Hash) { throw "Deployed hash mismatch: $Destination" }
+}
+
+function Read-JsonFile($Path) {
+    Get-Content -LiteralPath $Path -Raw -Encoding UTF8 | ConvertFrom-Json
+}
+
+function Write-JsonFile($Path, $Value) {
+    Write-ReplacedFile $Path {
+        param($stage)
+        [IO.File]::WriteAllText($stage, ($Value | ConvertTo-Json -Depth 20))
+    }
+}
+
+function Get-ManagedDestination($Roots, $File, $StateDir) {
+    if (!$Roots.ContainsKey($File.root)) { throw "Unknown root: $($File.root)" }
+    $path = Resolve-ManagedPath $Roots[$File.root] $File.path
+    if ($path -eq $StateDir -or $path.StartsWith($StateDir + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) {
+        throw "Managed destination overlaps deployment state: $path"
+    }
+    # Only the generated sign-in entry belongs in the Startup known folder.
+    if ($File.root -eq 'startup' -and $File.path -ne 'system-nix-desktop.cmd') {
+        throw "Unsupported startup destination: $path"
+    }
+    $path
+}
+
+function Read-Bundle($Bundle, $Roots, $StateDir) {
+    $manifest = Read-JsonFile (Join-Path $Bundle 'manifest.json')
+    if ($manifest.schemaVersion -isnot [int] -and $manifest.schemaVersion -isnot [long]) {
+        throw 'Invalid manifest schema version.'
+    }
+    if ($manifest.schemaVersion -ne 1 -or $manifest.retainGenerations -notin (1..25) -or
+        $manifest.identity -notmatch '^[a-f0-9]{64}$' -or !$manifest.profile -or
+        $manifest.files -isnot [array] -or $null -eq $manifest.packages) {
+        throw 'Invalid manifest header.'
+    }
+    $destinations = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+    $payloads = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
+    foreach ($file in $manifest.files) {
+        if ($file.payload -notmatch '^files/[a-z0-9][a-z0-9._-]*$' -or $file.sha256 -notmatch '^[a-f0-9]{64}$' -or
+            $file.activation -notin @($null, 'glazewm', 'yasb')) {
+            throw "Invalid managed file: $($file.name)"
+        }
+        $path = Get-ManagedDestination $Roots $file $StateDir
+        if (!$destinations.Add($path) -or !$payloads.Add($file.payload)) { throw "Duplicate file: $path" }
+        $source = Resolve-ManagedPath $Bundle $file.payload
+        if ((Get-FileHashValue $source) -ne $file.sha256) { throw "Invalid bundle payload: $($file.payload)" }
+    }
+    foreach ($path in $destinations) {
+        $parent = [IO.Path]::GetDirectoryName($path)
+        while ($parent) {
+            if ($destinations.Contains($parent)) { throw "Managed file is also a destination directory: $parent" }
+            $parent = [IO.Path]::GetDirectoryName($parent)
+        }
+    }
+    foreach ($entry in $manifest.packages.PSObject.Properties) {
+        $package = $entry.Value
+        if ($package.id -notmatch '^[a-z0-9][a-z0-9._+-]*$' -or $package.source -notmatch '^[a-z0-9][a-z0-9._-]*$' -or
+            ($null -ne $package.version -and $package.version -notmatch '^[a-z0-9][a-z0-9._+~-]*$') -or
+            $package.scope -notin @($null, 'user', 'machine') -or $package.manual -isnot [bool]) {
+            throw "Invalid package: $($entry.Name)"
+        }
+    }
+    $manifest
+}
+
+function Invoke-WinGet([string[]]$Arguments) {
+    $winget = Get-Command winget.exe -CommandType Application -ErrorAction SilentlyContinue
+    if (!$winget) { return @{ code = $null; output = @() } }
+    $output = @(& $winget.Source @Arguments)
+    @{ code = $LASTEXITCODE; output = $output }
+}
+
+function Get-PackagePlan($Packages) {
+    foreach ($entry in $Packages.PSObject.Properties) {
+        $pkg = $entry.Value
+        $result = Invoke-WinGet @('list', '--id', $pkg.id, '--exact', '--source', $pkg.source, '--disable-interactivity')
+        $available = $null -ne $result.code
+        $version = $null
+        if ($available -and $result.code -eq 0) {
+            $idPattern = [regex]::Escape($pkg.id)
+            foreach ($line in $result.output) {
+                if ("$line" -match "\s$idPattern\s+(\S+)") { $version = $Matches[1]; break }
+            }
+        }
+        $status = if ($version) {
+            if ($pkg.version -and $version -ne $pkg.version) { 'version-mismatch' } else { 'installed' }
+        } elseif (!$available) { 'winget-unavailable' }
+        elseif ($result.code -eq [int]0x8A150014) { 'missing' }
+        else { 'detection-failed' }
+        [pscustomobject]@{ package = $pkg; status = $status; installedVersion = $version; code = $result.code }
+    }
+}
+
+function Invoke-PackageInstall($Entry) {
+    $pkg = $Entry.package
+    $arguments = @('install', '--id', $pkg.id, '--exact', '--source', $pkg.source,
+        '--no-upgrade', '--disable-interactivity', '--accept-package-agreements', '--accept-source-agreements')
+    if ($pkg.version) { $arguments += @('--version', $pkg.version) }
+    if ($pkg.scope) { $arguments += @('--scope', $pkg.scope) }
+    $result = Invoke-WinGet $arguments
+    $Entry.code = $result.code
+    $Entry.status = if ($null -ne $result.code -and $result.code -eq 0) { 'installed-now' } else { 'install-failed' }
+}
+
+function Invoke-Reload($Actions) {
+    foreach ($action in ($Actions | Where-Object { $_ } | Sort-Object -Unique)) {
+        switch ($action) {
+            glazewm { $process = 'glazewm'; $command = 'glazewm.exe'; $arguments = @('command', 'wm-reload-config') }
+            yasb { $process = 'yasb'; $command = 'yasbc.exe'; $arguments = @('reload') }
+            default { throw "Unknown activation action: $action" }
+        }
+        $session = (Get-Process -Id $PID).SessionId
+        if (!(Get-Process -Name $process -ErrorAction SilentlyContinue | Where-Object SessionId -eq $session)) { continue }
+        $exe = Get-Command $command -CommandType Application -ErrorAction Stop
+        & $exe.Source @arguments | Out-Host
+        if ($LASTEXITCODE -ne 0) { throw "$action reload failed ($LASTEXITCODE)." }
+    }
+}
