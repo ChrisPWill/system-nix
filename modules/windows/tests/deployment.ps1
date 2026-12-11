@@ -63,6 +63,15 @@ try {
         $null = [System.Management.Automation.Language.Parser]::ParseFile($script.FullName, [ref]$tokens, [ref]$errors)
         Assert-Equal $errors.Count 0
     }
+    if (Test-Path -LiteralPath (Join-Path $Bundle 'manifest.json')) {
+        $built = Read-Bundle $Bundle $roots $stateDir
+        foreach ($file in $built.files | Where-Object { $_.path -like '*.ps1' }) {
+            $tokens = $null
+            $errors = $null
+            $null = [System.Management.Automation.Language.Parser]::ParseFile((Join-Path $Bundle $file.payload), [ref]$tokens, [ref]$errors)
+            Assert-Equal $errors.Count 0
+        }
+    }
     $null = [IO.Directory]::CreateDirectory((Split-Path -Parent $source))
     Set-Fixture 'initial'
     Invoke-Deployment -Bundle $fixture -DryRun
@@ -111,6 +120,37 @@ try {
     Assert-Equal ([IO.File]::ReadAllText($path)) 'third'
     $script:failReload = $false
     Invoke-Deployment -Bundle $fixture -Rollback
+
+    $otherSource = Join-Path $fixture 'files/untouched'
+    [IO.File]::WriteAllText($otherSource, 'untouched')
+    $untouched = $manifest.files[0].Clone()
+    $untouched.name = 'untouched'
+    $untouched.path = 'untouched.txt'
+    $untouched.payload = 'files/untouched'
+    $untouched.sha256 = Get-FileHashValue $otherSource
+    $manifest.files += $untouched
+    Set-Fixture 'fifth'
+    $copy = (Get-Command Copy-VerifiedFile).ScriptBlock
+    function Copy-VerifiedFile($Source, $Destination, $Hash) {
+        if ($Destination.EndsWith('untouched.txt')) {
+            # Model another writer racing with recovery. The planned file was never copied.
+            [IO.File]::WriteAllText($Destination, 'other writer')
+            throw 'simulated interruption during copy'
+        }
+        & $copy $Source $Destination $Hash
+    }
+    Assert-Failure { Deploy } 'interruption during copy'
+    $pendingDir = Get-GenerationDirectory $stateDir (Read-JsonFile $statePath).pending
+    $pendingPath = Join-Path $pendingDir 'generation.json'
+    $pending = Read-JsonFile $pendingPath
+    # The second write was prepared but the content never matched either saved hash.
+    # Discard the simulated concurrent edit, then recover the first file.
+    Remove-Item -LiteralPath (Join-Path $roots.profile 'untouched.txt')
+    Assert-Equal $pending.changes[0].started $true
+    Assert-Equal ([IO.File]::ReadAllText($path)) 'fifth'
+    Invoke-Deployment -Bundle $fixture -Rollback
+    Assert-Equal ([IO.File]::ReadAllText($path)) 'third'
+    $manifest.files = @($manifest.files[0])
 
     $valid = $manifest.files[0].path
     foreach ($invalid in @('../escape', '/absolute', 'C:/absolute', 'a/CON.txt', 'a/hidden:stream', 'a/b.')) {

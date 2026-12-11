@@ -42,13 +42,13 @@ Following a **Domain-Driven Design (DDD)** approach, configuration is organized 
 
 ## 🖥️ Machine Matrix
 
-| Hostname                  | OS        | Role                                                                                                                        |
-| :------------------------ | :-------- | :-------------------------------------------------------------------------------------------------------------------------- |
-| `cwilliams-laptop`        | **NixOS** | Primary Personal Machine (CachyOS kernel, Niri).                                                                            |
-| `cwilliams-work-laptop`   | **macOS** | Work Environment (nix-darwin).                                                                                              |
-| `cwilliams-intuit-laptop` | **macOS** | Locked-down work laptop; Home Manager first, nix-darwin later. See [its README](./hosts/cwilliams-intuit-laptop/README.md). |
-| `personal-pc-win`         | **WSL2**  | Standalone Home Manager on Windows.                                                                                         |
-| `installer`               | **ISO**   | Custom installation media with pre-baked settings.                                                                          |
+| Hostname                  | OS                    | Role                                                                                                                        |
+| :------------------------ | :-------------------- | :-------------------------------------------------------------------------------------------------------------------------- |
+| `cwilliams-laptop`        | **NixOS**             | Primary Personal Machine (CachyOS kernel, Niri).                                                                            |
+| `cwilliams-work-laptop`   | **macOS**             | Work Environment (nix-darwin).                                                                                              |
+| `cwilliams-intuit-laptop` | **macOS**             | Locked-down work laptop; Home Manager first, nix-darwin later. See [its README](./hosts/cwilliams-intuit-laptop/README.md). |
+| `personal-pc-win`         | **Windows 11 + WSL2** | Native GlazeWM desktop and standalone Home Manager. See [Windows desktop](./modules/home/graphical-windows/README.md).      |
+| `installer`               | **ISO**               | Custom installation media with pre-baked settings.                                                                          |
 
 ---
 
@@ -64,7 +64,7 @@ Following a **Domain-Driven Design (DDD)** approach, configuration is organized 
 
 ### ⌨️ Global Leader
 
-The system implements a **Global Leader** capability using **Kanata** for hardware-level keyboard layers, with platform window-manager bindings handled by **skhd/OmniWM** on macOS and **Niri** on NixOS.
+The system implements a **Global Leader** capability using **Kanata** for hardware-level keyboard layers, with platform window-manager bindings handled by **skhd/OmniWM** on macOS, **Niri** on NixOS, and **GlazeWM** on Windows.
 
 - **Caps Lock** acts as the Leader: **Tap** for `Esc`, **Hold** for `Win/Cmd+Alt`, **Double-tap hold** for `Win/Cmd+Alt+Shift`.
 - This enables consistent, mnemonic hotkeys across all environments.

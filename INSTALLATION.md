@@ -395,3 +395,7 @@ From the live ISO:
 4. Stop before `nixos-install` unless you have added a VM-specific host. As
    described above, `cwilliams-laptop` is a bare-metal configuration and is not
    a safe VM installation target.
+
+## Native Windows desktop
+
+On `personal-pc-win`, use [the Windows desktop guide](./modules/home/graphical-windows/README.md) to build and review the native bundle, provision Windows apps, and deploy after installing the WSL Home Manager profile.

@@ -26,6 +26,7 @@ Tool-specific settings, plugins, and init scripts are encapsulated within their 
 - **[media/](./media)**: Digital signal processing and leisure-focused applications for multimedia manipulation and entertainment.
 - **[desktop/](./desktop)**: Cross-platform graphical applications, terminal emulators, and macOS window management through OmniWM/skhd.
 - **[graphical-nixos/](./graphical-nixos)**: NixOS Home Manager integration for Niri, DankMaterialShell, portals, and Linux desktop applications. Hosts import this explicitly rather than through `home-shared.nix`.
+- **[graphical-windows/](./graphical-windows)**: Native Windows shell, sign-in startup, and gaming mode. The WSL host imports this explicitly. GlazeWM and WezTerm live in the shared desktop domain.
 - **[ai/](./ai)**: Integration and orchestration of artificial intelligence services and local machine learning models.
 
 ## Role and Host Modules
