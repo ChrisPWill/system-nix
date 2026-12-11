@@ -1,5 +1,6 @@
 Set-StrictMode -Version Latest
 $ErrorActionPreference = 'Stop'
+. (Join-Path $PSScriptRoot 'native-apps.ps1')
 
 function Get-WindowsRoots {
     @{
@@ -74,7 +75,11 @@ function Get-ManagedDestination($Roots, $File, $StateDir) {
         throw "Managed destination overlaps deployment state: $path"
     }
     # Only the generated sign-in entry belongs in the Startup known folder.
-    if ($File.root -eq 'startup' -and $File.path -ne 'system-nix-desktop.cmd') {
+    $startup = $Roots.startup
+    $underStartup = $startup -and ($path -eq $startup -or
+        $path.StartsWith($startup + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase))
+    if (($underStartup -or $File.root -eq 'startup') -and
+        ($File.root -ne 'startup' -or $File.path -ne 'system-nix-desktop.cmd')) {
         throw "Unsupported startup destination: $path"
     }
     $path
@@ -87,7 +92,7 @@ function Read-Bundle($Bundle, $Roots, $StateDir) {
     }
     if ($manifest.schemaVersion -ne 1 -or $manifest.retainGenerations -notin (1..25) -or
         $manifest.identity -notmatch '^[a-f0-9]{64}$' -or !$manifest.profile -or
-        $manifest.files -isnot [array] -or $null -eq $manifest.packages) {
+        $manifest.files -isnot [array] -or $manifest.packages -isnot [pscustomobject]) {
         throw 'Invalid manifest header.'
     }
     $destinations = [Collections.Generic.HashSet[string]]::new([StringComparer]::OrdinalIgnoreCase)
@@ -151,9 +156,9 @@ function Get-PackagePlan($Packages) {
 function Invoke-PackageInstall($Entry) {
     $pkg = $Entry.package
     $arguments = @('install', '--id', $pkg.id, '--exact', '--source', $pkg.source,
-        '--no-upgrade', '--disable-interactivity', '--accept-package-agreements', '--accept-source-agreements')
+        '--no-upgrade', '--silent', '--disable-interactivity', '--accept-package-agreements', '--accept-source-agreements')
     if ($pkg.version) { $arguments += @('--version', $pkg.version) }
-    if ($pkg.scope) { $arguments += @('--scope', $pkg.scope) }
+    $arguments += @('--scope', 'user')
     $result = Invoke-WinGet $arguments
     $Entry.code = $result.code
     $Entry.status = if ($null -ne $result.code -and $result.code -eq 0) { 'installed-now' } else { 'install-failed' }
@@ -166,10 +171,6 @@ function Invoke-Reload($Actions) {
             yasb { $process = 'yasb'; $command = 'yasbc.exe'; $arguments = @('reload') }
             default { throw "Unknown activation action: $action" }
         }
-        $session = (Get-Process -Id $PID).SessionId
-        if (!(Get-Process -Name $process -ErrorAction SilentlyContinue | Where-Object SessionId -eq $session)) { continue }
-        $exe = Get-Command $command -CommandType Application -ErrorAction Stop
-        & $exe.Source @arguments | Out-Host
-        if ($LASTEXITCODE -ne 0) { throw "$action reload failed ($LASTEXITCODE)." }
+        if (Get-DesktopProcess $process) { Invoke-DesktopCommand $command $arguments }
     }
 }

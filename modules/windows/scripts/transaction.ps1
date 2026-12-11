@@ -14,6 +14,9 @@ function Get-DeploymentPlan($Manifest, $Previous, $Roots, $StateDir, [switch]$Fo
         $prior = $old[$path]
         $old.Remove($path)
         $expected = if ($prior) { $prior.sha256 } else { $null }
+        if ($prior -and $live -ne $expected -and $live -eq $file.sha256) {
+            Write-Warning "Managed file already changed to the desired contents: $path"
+        }
         if ($live -ne $expected -and $live -ne $file.sha256) {
             if (!$Force) { throw "Existing or modified file: $path. Review it and use --force to replace it." }
             Write-Warning "Replacing existing or modified file: $path"
@@ -44,6 +47,7 @@ function Undo-Generation($StateDir, $StatePath, $State, $Roots, [switch]$DryRun,
     $restore = @()
     foreach ($change in $generation.changes) {
         $path = Get-ManagedDestination $Roots $change.file $StateDir
+        if (!$change.started) { continue }
         $live = Get-FileHashValue $path
         if ($live -ne $change.before -and $live -ne $change.after) {
             if (!$Force) { throw "Modified since deployment: $path. Review it and use --force to restore the backup." }
@@ -66,7 +70,7 @@ function Undo-Generation($StateDir, $StatePath, $State, $Roots, [switch]$DryRun,
         if ($change.before) { Copy-VerifiedFile $item.backup $path $change.before }
         else { [IO.File]::Delete($path) }
     }
-    Invoke-Reload @($generation.changes | Where-Object before | ForEach-Object { $_.file.activation })
+    Invoke-Reload @($restore | Where-Object { $_.change.before } | ForEach-Object { $_.change.file.activation })
     if ($pending) { $State.pending = $null }
     else { $State.history = @($State.history | Select-Object -Skip 1) }
     $State.rollingBack = $false
@@ -140,7 +144,8 @@ function Invoke-Deployment {
             $backup = "backups/$i"
             if ($change.before) { Copy-VerifiedFile $path (Join-Path $directory $backup) $change.before }
             $generation.changes += @{
-                file = $change.file; before = $change.before; after = $change.after; backup = $backup
+                file = $change.file; before = $change.before; after = $change.after
+                backup = $backup; started = $false
             }
         }
         $provision = $Install -and @($packages | Where-Object {
@@ -165,9 +170,11 @@ function Invoke-Deployment {
                 })
                 if ($failed.Count) { throw "Provisioning incomplete: $($failed.package.id -join ', ')." }
             }
-            foreach ($change in $changes) {
+            foreach ($change in $generation.changes) {
                 $path = Get-ManagedDestination $roots $change.file $stateDir
                 if ((Get-FileHashValue $path) -ne $change.before) { throw "File changed during deployment: $path" }
+                $change.started = $true
+                Write-JsonFile $generationPath $generation
                 if ($change.after) {
                     Copy-VerifiedFile (Resolve-ManagedPath $Bundle $change.file.payload) $path $change.after
                 } else { [IO.File]::Delete($path) }

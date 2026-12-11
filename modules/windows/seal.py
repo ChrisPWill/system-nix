@@ -7,8 +7,12 @@ manifest = json.loads(pathlib.Path(sys.argv[1]).read_text())
 bundle = pathlib.Path(sys.argv[2])
 for file in manifest["files"]:
     file["sha256"] = hashlib.sha256((bundle / file["payload"]).read_bytes()).hexdigest()
-manifest["identity"] = hashlib.sha256(
-    json.dumps(manifest, sort_keys=True).encode()
-    + b"".join(path.read_bytes() for path in sorted(bundle.glob("*.ps1")))
-).hexdigest()
+identity = {
+    "manifest": manifest,
+    "scripts": {
+        path.name: hashlib.sha256(path.read_bytes()).hexdigest()
+        for path in sorted(bundle.glob("*.ps1"))
+    },
+}
+manifest["identity"] = hashlib.sha256(json.dumps(identity, sort_keys=True).encode()).hexdigest()
 (bundle / "manifest.json").write_text(json.dumps(manifest, indent=2) + "\n")

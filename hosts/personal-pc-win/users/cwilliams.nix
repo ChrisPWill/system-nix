@@ -10,7 +10,13 @@
   imports = [
     inputs.self.homeModules.home-shared
     inputs.self.homeModules.standalone
+    inputs.self.homeModules.graphical-windows
   ];
+
+  windows = {
+    enable = true;
+    profile = "cwilliams@personal-pc-win";
+  };
 
   nix.package = pkgs.nix;
 

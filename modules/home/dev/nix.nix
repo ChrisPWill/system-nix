@@ -15,6 +15,23 @@
       # on standalone hosts where the system-owned Nix may be older than nh.
       runtimeInputs = [config.programs.nh.package config.nix.package];
     };
+  windowsSwitch = config.dev.nix.windowsSwitch;
+  windowsSwitchPrelude = lib.optionalString (windowsSwitch != null) ''
+    case "''${1:-}" in
+      --windows)
+        shift
+        exec ${lib.getExe windowsSwitch} "$@"
+        ;;
+      --all)
+        if (( $# != 1 )); then
+          printf '%s\n' 'sw --all takes no other options.' >&2
+          exit 2
+        fi
+        "$0"
+        exec ${lib.getExe windowsSwitch}
+        ;;
+    esac
+  '';
   nhWrapperPrelude = ''
     flake=${lib.escapeShellArg flakePath}
     home_user=${lib.escapeShellArg homeUsername}
@@ -74,21 +91,30 @@
     }
   '';
 in {
-  options.dev.nix.separateHomeManager = lib.mkEnableOption ''
-    switching Home Manager on its own, without sudo. `sw` then switches only
-    Home Manager, and on macOS `sw-system` switches nix-darwin. The host's
-    nix-darwin config must leave out Home Manager
-  '';
-
-  options.dev.nix.flakeHostName = lib.mkOption {
-    type = lib.types.nullOr lib.types.str;
-    default = null;
-    example = "cwilliams-intuit-laptop";
-    description = ''
-      Directory under hosts/ that `sw` builds. Null uses this machine's
-      hostname. Set it where IT names the machine and changing the hostname
-      needs admin rights.
+  options.dev.nix = {
+    separateHomeManager = lib.mkEnableOption ''
+      switching Home Manager on its own, without sudo. `sw` then switches only
+      Home Manager, and on macOS `sw-system` switches nix-darwin. The host's
+      nix-darwin config must leave out Home Manager
     '';
+
+    windowsSwitch = lib.mkOption {
+      type = lib.types.nullOr lib.types.package;
+      default = null;
+      internal = true;
+      description = "Optional switch command for explicitly deploying the native Windows desktop.";
+    };
+
+    flakeHostName = lib.mkOption {
+      type = lib.types.nullOr lib.types.str;
+      default = null;
+      example = "cwilliams-intuit-laptop";
+      description = ''
+        Directory under hosts/ that `sw` builds. Null uses this machine's
+        hostname. Set it where IT names the machine and changing the hostname
+        needs admin rights.
+      '';
+    };
   };
 
   config.programs = {
@@ -117,37 +143,38 @@ in {
   # sw and sw-system are wrappers around nh.
   config.home.packages = lib.optionals config.appApproved.nh (
     [
-      (nhWrapper "sw" (
-        if config.dev.nix.separateHomeManager
-        then ''
-          ${nhWrapperPrelude}
+      (nhWrapper "sw" (windowsSwitchPrelude
+        + (
+          if config.dev.nix.separateHomeManager
+          then ''
+            ${nhWrapperPrelude}
 
-          mapfile -t home_args < <(home_configuration_args "$@")
-          exec nh home switch "$flake" "''${home_args[@]}" "$@"
-        ''
-        else ''
-          ${nhWrapperPrelude}
+            mapfile -t home_args < <(home_configuration_args "$@")
+            exec nh home switch "$flake" "''${home_args[@]}" "$@"
+          ''
+          else ''
+            ${nhWrapperPrelude}
 
-          mapfile -t host_args < <(hostname_args "$@")
-          mapfile -t home_args < <(home_configuration_args "$@")
+            mapfile -t host_args < <(hostname_args "$@")
+            mapfile -t home_args < <(home_configuration_args "$@")
 
-          case "$(uname -s)" in
-            Darwin)
-              exec nh darwin switch "$flake" "''${host_args[@]}" "$@"
-              ;;
-            Linux)
-              if [[ -e /etc/NIXOS ]]; then
-                exec nh os switch "$flake" "''${host_args[@]}" "$@"
-              fi
+            case "$(uname -s)" in
+              Darwin)
+                exec nh darwin switch "$flake" "''${host_args[@]}" "$@"
+                ;;
+              Linux)
+                if [[ -e /etc/NIXOS ]]; then
+                  exec nh os switch "$flake" "''${host_args[@]}" "$@"
+                fi
 
-              exec nh home switch "$flake" "''${home_args[@]}" "$@"
-              ;;
-            *)
-              exec nh home switch "$flake" "''${home_args[@]}" "$@"
-              ;;
-          esac
-        ''
-      ))
+                exec nh home switch "$flake" "''${home_args[@]}" "$@"
+                ;;
+              *)
+                exec nh home switch "$flake" "''${home_args[@]}" "$@"
+                ;;
+            esac
+          ''
+        )))
     ]
     ++ lib.optionals (config.dev.nix.separateHomeManager && pkgs.stdenv.hostPlatform.isDarwin) [
       (nhWrapper "sw-system" ''

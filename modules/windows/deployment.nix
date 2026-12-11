@@ -121,7 +121,7 @@ in {
             if file.source == null
             then pkgs.writeText file.name file.text
             else file.source;
-        in "cp ${lib.escapeShellArg (toString source)} \"$out\"/${lib.escapeShellArg file.payload}")
+        in "cp ${lib.escapeShellArg "${source}"} \"$out\"/${lib.escapeShellArg file.payload}")
         files}
         python ${./seal.py} ${manifest} "$out"
       '';

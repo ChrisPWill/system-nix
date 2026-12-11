@@ -16,6 +16,10 @@
         type = types.nullOr types.str;
         default = null;
       };
+      glazewm = mkOption {
+        type = types.nullOr types.str;
+        default = null;
+      };
       description = mkOption {
         type = types.nullOr types.str;
         default = null;
@@ -132,6 +136,28 @@
   in
     builtins.concatStringsSep "+" parts;
 
+  toGlazeKey = keyStr: let
+    mods = {
+      cmd = "lwin";
+      alt = "lalt";
+      ctrl = "ctrl";
+      shift = "shift";
+    };
+    keys = {
+      pageup = "page_up";
+      pagedown = "page_down";
+      period = "oem_period";
+      minus = "oem_minus";
+      equal = "oem_plus";
+      comma = "oem_comma";
+    };
+    base = lib.toLower (parseBaseKey keyStr);
+  in
+    lib.concatStringsSep "+" (
+      lib.sort builtins.lessThan (map (mod: mods.${mod}) (parseModifiers keyStr))
+      ++ [(keys.${base} or base)]
+    );
+
   workspaceKeys = [
     {
       key = "1";
@@ -195,19 +221,29 @@
     }
   ];
 
-  genWorkspaceBinds = lib.flatten (map (w: [
+  genWorkspaceBinds = lib.flatten (map (w:
+    [
       {
         key = "cmd+alt-${w.key}";
         niri = "focus-workspace ${w.ws};";
+        glazewm =
+          if w.key == "d"
+          then null
+          else "focus --workspace ${w.ws}";
         omni = "omniwmctl command switch-workspace ${w.ws}";
       }
       {
         key = "cmd+alt+shift-${w.key}";
         niri = "move-column-to-workspace ${w.ws};";
+        glazewm = "move --workspace ${w.ws}";
         omni = "omniwmctl command move-column-to-workspace ${w.ws}";
       }
-    ])
-    workspaceKeys);
+    ]
+    ++ lib.optional (w.key == "d") {
+      key = "cmd+alt+ctrl-${w.key}";
+      glazewm = "focus --workspace ${w.ws}";
+    })
+  workspaceKeys);
 
   # skhd wrappers
   scriptDir = "${config.homeModuleDir}/desktop/wm/scripts";
@@ -250,7 +286,8 @@ in {
     home = {
       sessionPath = [scriptDir];
       desktop.wm.lib = {
-        inherit toSkhdKey toNiriKey;
+        inherit toSkhdKey toNiriKey toGlazeKey;
+        workspaceNames = map (w: w.ws) workspaceKeys;
       };
 
       desktop.wm.keybinds =
@@ -308,6 +345,7 @@ in {
           }
           {
             key = "cmd+alt-comma";
+            glazewm = "shell-exec explorer.exe ms-settings:";
             niri = ''spawn "dms" "ipc" "call" "settings" "focusOrToggle";'';
             omni = openApp "System Settings";
             description = "Settings";
@@ -325,6 +363,7 @@ in {
           }
           {
             key = "cmd+alt+shift-n";
+            glazewm = "shell-exec notepad.exe";
             niri = ''spawn "dms" "ipc" "call" "notepad" "toggle";'';
             omni = openUrl "asyar://extensions/notes/open-notes";
             description = "Notepad";
@@ -355,6 +394,7 @@ in {
           }
           {
             key = "cmd+alt-p";
+            glazewm = "focus --workspace 15";
             niri = ''focus-workspace "pinned";'';
             omni = omni "switch-workspace 15";
             description = "Pinned Workspace";
@@ -390,14 +430,32 @@ in {
             niri = "quit;";
           }
 
+          {
+            key = "cmd+alt+ctrl+shift-x";
+            glazewm = "shell-exec rundll32.exe user32.dll,LockWorkStation";
+            description = "Lock Screen";
+          }
+          {
+            key = "cmd+alt+ctrl-b";
+            glazewm = "shell-exec explorer.exe https://www.google.com/";
+            description = "Browser";
+          }
+          {
+            key = "cmd+alt+ctrl-m";
+            glazewm = "shell-exec taskmgr.exe";
+            description = "Task Manager";
+          }
+
           # Window focus
           {
             key = "cmd+alt-h";
+            glazewm = "focus --direction left";
             niri = "focus-column-left;";
             omni = omni "focus left";
           }
           {
             key = "cmd+alt-j";
+            glazewm = "focus --direction down";
             niri = "focus-window-down;";
             omni = omni "focus down";
           }
@@ -408,11 +466,13 @@ in {
           }
           {
             key = "cmd+alt-l";
+            glazewm = "focus --direction right";
             niri = "focus-column-right;";
             omni = omni "focus right";
           }
           {
             key = "cmd+alt-left";
+            glazewm = "focus --direction left";
             niri = "focus-column-left;";
             omni = omni "focus left";
           }
@@ -428,6 +488,7 @@ in {
           }
           {
             key = "cmd+alt-right";
+            glazewm = "focus --direction right";
             niri = "focus-column-right;";
             omni = omni "focus right";
           }
@@ -445,21 +506,25 @@ in {
           # Workspace focus
           {
             key = "cmd+alt-pagedown";
+            glazewm = "focus --next-active-workspace";
             niri = "focus-workspace-down;";
             omni = omni "switch-workspace next";
           }
           {
             key = "cmd+alt-pageup";
+            glazewm = "focus --prev-active-workspace";
             niri = "focus-workspace-up;";
             omni = omni "switch-workspace prev";
           }
           {
             key = "cmd+alt-u";
+            glazewm = "focus --next-active-workspace";
             niri = "focus-workspace-down;";
             omni = omni "switch-workspace next";
           }
           {
             key = "cmd+alt-i";
+            glazewm = "focus --prev-active-workspace";
             niri = "focus-workspace-up;";
             omni = omni "switch-workspace prev";
           }
@@ -467,47 +532,56 @@ in {
           # Window movement
           {
             key = "cmd+alt-backspace";
+            glazewm = "close";
             niri = "close-window;";
             omni = osascript ''tell application "System Events" to keystroke "w" using command down'';
             niriArgs = "repeat=false";
           }
           {
             key = "cmd+alt+shift-h";
+            glazewm = "move --direction left";
             niri = "move-column-left;";
             omni = omni "move-column left";
           }
           {
             key = "cmd+alt+shift-j";
+            glazewm = "move --direction down";
             niri = "move-window-down;";
             omni = omni "move down";
           }
           {
             key = "cmd+alt+shift-k";
+            glazewm = "move --direction up";
             niri = "move-window-up;";
             omni = omni "move up";
           }
           {
             key = "cmd+alt+shift-l";
+            glazewm = "move --direction right";
             niri = "move-column-right;";
             omni = omni "move-column right";
           }
           {
             key = "cmd+alt+shift-left";
+            glazewm = "move --direction left";
             niri = "move-column-left;";
             omni = omni "move-column left";
           }
           {
             key = "cmd+alt+shift-down";
+            glazewm = "move --direction down";
             niri = "move-window-down;";
             omni = omni "move down";
           }
           {
             key = "cmd+alt+shift-up";
+            glazewm = "move --direction up";
             niri = "move-window-up;";
             omni = omni "move up";
           }
           {
             key = "cmd+alt+shift-right";
+            glazewm = "move --direction right";
             niri = "move-column-right;";
             omni = omni "move-column right";
           }
@@ -523,21 +597,25 @@ in {
           # Sizing and layout
           {
             key = "cmd+alt-f";
+            glazewm = "toggle-fullscreen --maximized";
             niri = "maximize-column;";
             omni = omni "toggle-container-full-primary-span";
           }
           {
             key = "cmd+alt+shift-f";
+            glazewm = "toggle-fullscreen";
             niri = "fullscreen-window;";
             omni = omni "toggle-fullscreen";
           }
           {
             key = "cmd+alt+shift-t";
+            glazewm = "toggle-floating --centered";
             niri = "toggle-window-floating;";
             omni = omni "toggle-focused-window-floating";
           }
           {
             key = "cmd+alt+shift-v";
+            glazewm = "wm-cycle-focus";
             niri = "switch-focus-between-floating-and-tiling;";
           }
           {
@@ -584,27 +662,32 @@ in {
           }
           {
             key = "cmd+alt-period";
+            glazewm = "shell-exec explorer.exe";
             niri = ''spawn "nautilus";'';
             omni = openApp "Finder";
             description = "File Manager";
           }
           {
             key = "cmd+alt-minus";
+            glazewm = "resize --width -10%";
             niri = ''set-column-width "-10%";'';
             omni = omni "resize left shrink";
           }
           {
             key = "cmd+alt-equal";
+            glazewm = "resize --width +10%";
             niri = ''set-column-width "+10%";'';
             omni = omni "resize right grow";
           }
           {
             key = "cmd+alt+shift-minus";
+            glazewm = "resize --height -10%";
             niri = ''set-window-height "-10%";'';
             omni = omni "resize down shrink";
           }
           {
             key = "cmd+alt+shift-equal";
+            glazewm = "resize --height +10%";
             niri = ''set-window-height "+10%";'';
             omni = omni "resize up grow";
           }
@@ -612,21 +695,25 @@ in {
           # Move columns to workspaces
           {
             key = "cmd+alt+ctrl-down";
+            glazewm = "move --next-workspace";
             niri = "move-column-to-workspace-down;";
             omni = omni "move-column-to-workspace down";
           }
           {
             key = "cmd+alt+ctrl-u";
+            glazewm = "move --next-workspace";
             niri = "move-column-to-workspace-down;";
             omni = omni "move-column-to-workspace down";
           }
           {
             key = "cmd+alt+ctrl-up";
+            glazewm = "move --prev-workspace";
             niri = "move-column-to-workspace-up;";
             omni = omni "move-column-to-workspace up";
           }
           {
             key = "cmd+alt+ctrl-i";
+            glazewm = "move --prev-workspace";
             niri = "move-column-to-workspace-up;";
             omni = omni "move-column-to-workspace up";
           }
@@ -652,6 +739,7 @@ in {
           # Monitor Navigation
           {
             key = "cmd+alt+ctrl-h";
+            glazewm = "focus --monitor 0";
             niri = "focus-monitor-left;";
             omni = omni "focus-monitor prev";
           }
@@ -661,20 +749,24 @@ in {
           }
           {
             key = "cmd+alt+ctrl-k";
+            glazewm = "focus --direction up";
             niri = "focus-monitor-up;";
           }
           {
             key = "cmd+alt+ctrl-l";
+            glazewm = "focus --monitor 1";
             niri = "focus-monitor-right;";
             omni = omni "focus-monitor next";
           }
           {
             key = "cmd+alt+ctrl-left";
+            glazewm = "focus --monitor 0";
             niri = "focus-monitor-left;";
             omni = omni "focus-monitor prev";
           }
           {
             key = "cmd+alt+ctrl-right";
+            glazewm = "focus --monitor 1";
             niri = "focus-monitor-right;";
             omni = omni "focus-monitor next";
           }
@@ -682,29 +774,35 @@ in {
           # Move to Monitor
           {
             key = "cmd+alt+shift+ctrl-h";
+            glazewm = "move-workspace --direction left";
             niri = "move-column-to-monitor-left;";
             omni = omni "swap-workspace-with-monitor left";
           }
           {
             key = "cmd+alt+shift+ctrl-j";
+            glazewm = "move-workspace --direction down";
             niri = "move-column-to-monitor-down;";
           }
           {
             key = "cmd+alt+shift+ctrl-k";
+            glazewm = "move-workspace --direction up";
             niri = "move-column-to-monitor-up;";
           }
           {
             key = "cmd+alt+shift+ctrl-l";
+            glazewm = "move-workspace --direction right";
             niri = "move-column-to-monitor-right;";
             omni = omni "swap-workspace-with-monitor right";
           }
           {
             key = "cmd+alt+shift+ctrl-left";
+            glazewm = "move-workspace --direction left";
             niri = "move-workspace-to-monitor-left;";
             omni = omni "swap-workspace-with-monitor left";
           }
           {
             key = "cmd+alt+shift+ctrl-right";
+            glazewm = "move-workspace --direction right";
             niri = "move-workspace-to-monitor-right;";
             omni = omni "swap-workspace-with-monitor right";
           }

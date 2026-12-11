@@ -1,0 +1,51 @@
+:root {
+  --background: var(--base00);
+  --surface: var(--base01);
+  --muted: var(--base04);
+  --foreground: var(--base05);
+  --accent: var(--base0D);
+  --warning: var(--base08);
+}
+
+* {
+  font-family: "Segoe UI";
+  font-size: 12px;
+  color: var(--foreground);
+}
+
+.yasb-bar {
+  background-color: var(--background);
+}
+
+.widget {
+  padding: 0 7px;
+}
+
+.glazewm-workspaces .ws-btn {
+  padding: 2px 7px;
+  margin: 4px 1px;
+  border-radius: 3px;
+  color: var(--muted);
+  background-color: var(--surface);
+}
+
+.glazewm-workspaces .ws-btn.active_populated,
+.glazewm-workspaces .ws-btn.active_empty,
+.glazewm-workspaces .ws-btn.focused_populated,
+.glazewm-workspaces .ws-btn.focused_empty {
+  color: var(--background);
+  background-color: var(--accent);
+}
+
+.clock .label {
+  color: var(--accent);
+}
+
+.cpu-widget .label.status-high,
+.cpu-widget .label.status-critical,
+.memory-widget .label.status-high,
+.memory-widget .label.status-critical,
+.gpu-widget .label.status-high,
+.gpu-widget .label.status-critical {
+  color: var(--warning);
+}
