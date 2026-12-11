@@ -969,6 +969,8 @@
         "nixpkgs": "nixpkgs_6",
         "omnidiff": "omnidiff",
         "plugins-neotest-kotlin": "plugins-neotest-kotlin",
+        "skills-janestreet": "skills-janestreet",
+        "skills-mattpocock": "skills-mattpocock",
         "sops-nix": "sops-nix",
         "stylix": "stylix",
         "treefmt-nix": "treefmt-nix_3"
@@ -992,6 +994,38 @@
       "original": {
         "owner": "oxalica",
         "repo": "rust-overlay",
+        "type": "github"
+      }
+    },
+    "skills-janestreet": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796051445,
+        "narHash": "sha256-Pqx/s/QdyNF63jaYKomoSoYDZM/Sdl5+7g05GesJRSw=",
+        "owner": "janestreet",
+        "repo": "agent_skills",
+        "rev": "45a7e47ad18b692e0df94df5619bc38b482f3d51",
+        "type": "github"
+      },
+      "original": {
+        "owner": "janestreet",
+        "repo": "agent_skills",
+        "type": "github"
+      }
+    },
+    "skills-mattpocock": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796894158,
+        "narHash": "sha256-40bcWR+l4kz/PwksVFfNvsf/Il3ByhYYqUK0TOUtrAE=",
+        "owner": "mattpocock",
+        "repo": "skills",
+        "rev": "de544d8daf3a6da0c6e55fee8b0c136bef0b1b8e",
+        "type": "github"
+      },
+      "original": {
+        "owner": "mattpocock",
+        "repo": "skills",
         "type": "github"
       }
     },

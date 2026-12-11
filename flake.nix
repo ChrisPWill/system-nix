@@ -62,6 +62,17 @@
     knowledge-base.url = "github:ChrisPWill/knowledge-base";
     knowledge-base.inputs.nixpkgs.follows = "nixpkgs";
 
+    # Agent skill collections, linked into each harness by
+    # modules/home/ai/shared-skills.nix.
+    skills-janestreet = {
+      url = "github:janestreet/agent_skills";
+      flake = false;
+    };
+    skills-mattpocock = {
+      url = "github:mattpocock/skills";
+      flake = false;
+    };
+
     plugins-neotest-kotlin = {
       url = "github:codymikol/neotest-kotlin";
       flake = false;
