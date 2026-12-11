@@ -40,7 +40,8 @@ in {
       programs.yasb.settings = defaults;
       packages.yasb = {
         id = "AmN.yasb";
-        scope = "user";
+        # The release MSI installs to Program Files for all users. WinGet omits its scope.
+        scope = "machine";
       };
       files = {
         yasb = file "config.yaml" // {source = yaml.generate "yasb.yaml" cfg.settings;};

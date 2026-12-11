@@ -16,6 +16,7 @@ assert re.fullmatch(r"[a-f0-9]{64}", manifest["identity"])
 assert {entry["id"] for entry in manifest["packages"].values()} == {
     "glzr-io.glazewm", "AmN.yasb", "Flow-Launcher.Flow-Launcher", "wez.wezterm"
 }
+assert manifest["packages"]["yasb"]["scope"] == "machine"
 destinations = set()
 for entry in manifest["files"]:
     assert entry.keys() == {"name", "owner", "path", "root", "activation", "payload", "sha256"}

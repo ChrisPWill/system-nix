@@ -177,6 +177,9 @@ function Invoke-PackageInstall($Entry) {
     $result = Invoke-WinGet $arguments
     $Entry.code = $result.code
     $Entry.status = if ($null -ne $result.code -and $result.code -eq 0) { 'installed-now' } else { 'install-failed' }
+    if ($result.code -eq [int]0x8A150010) {
+        Write-Warning "$($pkg.id): WinGet found no applicable user-scope installer (0x8A150010)."
+    }
 }
 
 function Invoke-Reload($Actions) {
