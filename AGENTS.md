@@ -17,6 +17,7 @@ The system implements a **Global Leader** capability using **Kanata** for keyboa
   - **Tap:** Sends `Esc`.
   - **Hold:** Activates the primary window-manager layer as **`Win/Cmd+Alt`**.
   - **Double-tap hold:** Activates the shifted layer as **`Win/Cmd+Alt+Shift`**.
+  - **Triple tap:** Toggles Caps Lock.
 - This allows for consistent, mnemonic, system-wide hotkeys that can be configured in both Kanata (at the hardware level) and the platform window manager.
 - **Note:** New global leader hotkeys must be bound in the platform window-manager config after Kanata emits the shared modifier chord.
 

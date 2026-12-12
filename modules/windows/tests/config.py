@@ -48,6 +48,10 @@ assert bindings[("lalt", "lwin", "r", "shift")] == ["wm-reload-config"]
 assert "glazewm-shortcuts.txt" in bindings[("lalt", "lwin", "oem_question", "shift")][0]
 guide = (bundle / "files/glazewm-shortcuts").read_text()
 assert "Leader + Space" in guide and "Ctrl + Alt + Shift + G" in guide
+assert "Tap Caps Lock three times quickly" in guide
+kanata = (bundle / "files/kanata").read_text()
+assert "(defvirtualkeys native-caps caps)" in kanata
+assert "(on-press press-vkey native-caps) 200 (on-press release-vkey native-caps)" in kanata
 shortcut = (bundle / "files/gaming-shortcut").read_bytes()
 assert struct.unpack_from("<H", shortcut, 0x40)[0] == 0x0747
 assert rb"%LOCALAPPDATA%\system-nix\desktop\windows-toggle-mode.cmd" in shortcut

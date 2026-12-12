@@ -46,6 +46,7 @@ in ''
   Leader: hold Caps Lock, or hold Left Win + Left Alt.
   Shifted Leader: double-tap Caps Lock and hold the second tap, or add Shift
   to Left Win + Left Alt. To open this guide, use Shifted Leader + /.
+  Tap Caps Lock three times quickly to toggle Caps Lock.
 
   Win + V             Windows Clipboard History
   Win + L             Lock Windows

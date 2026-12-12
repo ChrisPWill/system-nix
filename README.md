@@ -66,7 +66,7 @@ Following a **Domain-Driven Design (DDD)** approach, configuration is organized 
 
 The system implements a **Global Leader** capability using **Kanata** for hardware-level keyboard layers, with platform window-manager bindings handled by **skhd/OmniWM** on macOS, **Niri** on NixOS, and **GlazeWM** on Windows.
 
-- **Caps Lock** acts as the Leader: **Tap** for `Esc`, **Hold** for `Win/Cmd+Alt`, **Double-tap hold** for `Win/Cmd+Alt+Shift`.
+- **Caps Lock** acts as the Leader: **Tap** for `Esc`, **Hold** for `Win/Cmd+Alt`, **Double-tap hold** for `Win/Cmd+Alt+Shift`, and **Triple tap** to toggle Caps Lock.
 - This enables consistent, mnemonic hotkeys across all environments.
 
 ### 🌓 Hybrid Development Philosophy

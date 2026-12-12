@@ -39,15 +39,21 @@ in {
     config = lib.mkOption {
       type = lib.types.lines;
       default = ''
+        (defvirtualkeys native-caps caps)
+
         (defalias
           ;; Modifiers
           m (multi lmet lalt)
           ms (multi lmet lalt lsft)
 
-          ;; Tap: Esc, Hold: Cmd+Alt, Double-Tap Hold: Cmd+Alt+Shift
-          lead (tap-dance 80 (
-            (tap-hold 80 80 esc @m)
-            (tap-hold 80 80 esc @ms)
+          ;; Allow time for a third tap. The hold timer starts after the
+          ;; tap dance resolves, so keep it short to preserve leader response.
+          ;; macOS may ignore a brief Caps Lock event, so hold the virtual
+          ;; key long enough for the OS to register it.
+          lead (tap-dance 160 (
+            (tap-hold 80 20 esc @m)
+            (tap-hold 80 20 esc @ms)
+            (macro (on-press press-vkey native-caps) 200 (on-press release-vkey native-caps))
           ))
           ${lib.optionalString macOSFunctionRow ''
           ;; macOS presents the top row to Kanata as F1-F12. Re-emit the
