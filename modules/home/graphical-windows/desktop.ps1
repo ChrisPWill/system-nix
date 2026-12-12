@@ -28,8 +28,8 @@ function Start-Component($Name) {
         yasb { Invoke-DesktopCommand 'yasbc.exe' @('start') }
         kanata {
             if (![IO.File]::Exists($kanata)) { throw "Install the Kanata WinIOv2 GUI binary at $kanata." }
-            $arguments = '--cfg "' + (Join-Path $PSScriptRoot 'kanata.kbd') + '"'
-            Start-Process -FilePath $kanata -ArgumentList $arguments
+            try { Invoke-ConsolelessScript (Join-Path $PSScriptRoot 'kanata-start.ps1') }
+            catch { throw "Kanata could not start. Check kanata_log.txt in $PSScriptRoot. $_" }
         }
     }
 }

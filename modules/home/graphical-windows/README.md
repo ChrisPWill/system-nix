@@ -16,7 +16,7 @@ The `personal-pc-win` profile builds GlazeWM, YASB, Kanata and WezTerm settings 
 3. Download the Windows archive for your CPU from Kanata releases. Extract the **GUI WinIOv2** binary without command execution support and save it as `%LOCALAPPDATA%\system-nix\desktop\kanata.exe`. Create the directory if needed. Run it as your usual user. This variant uses the Windows low-level keyboard hook and SendInput. The Interception variant requires a kernel driver. [Kanata Windows releases and binary variants](https://github.com/jtroo/kanata/releases)
 4. From WSL, run `sw --windows --dry-run`. Use `sw --windows --install` to install `Flow-Launcher.Flow-Launcher` for your user and apply the configuration. If all four WinGet packages are already present, use `sw --windows`. Review any existing-file conflict before rerunning with `--force`. [Flow Launcher installation](https://github.com/Flow-Launcher/docs/blob/main/installation.md)
 5. In GlazeWM, YASB and Flow Launcher, turn off their own sign-in startup if enabled. The bundle creates one Windows Startup entry for GlazeWM, YASB and Kanata. Open Flow Launcher from the Start menu once to complete setup. In its Settings, choose a dark theme and clear or move its independent Alt+Space shortcut if it conflicts with games. For a fresh installation, leave app settings and history in Flow Launcher's native profile. [Flow Launcher usage](https://github.com/Flow-Launcher/docs/blob/main/usage-tips.md)
-6. Sign out and back in, or run `%LOCALAPPDATA%\system-nix\desktop\windows-desktop-mode.cmd` directly in Windows. The startup script starts GlazeWM first, then YASB and Kanata. It records startup output in `%LOCALAPPDATA%\system-nix\desktop\startup.log`.
+6. Sign out and back in, or run `%LOCALAPPDATA%\system-nix\desktop\windows-desktop-mode.cmd` directly in Windows. The startup script starts GlazeWM first, then YASB and Kanata. Kanata runs in the tray after the command window closes. Look for `startup.log` and `kanata_log.txt` in `%LOCALAPPDATA%\system-nix\desktop` if startup fails.
 
 The bundle provides Fantasque Sans Mono Nerd Font to native WezTerm in its private font directory. To use the same font in other Windows applications, select the four fonts in `%USERPROFILE%\.system-nix-fonts` in Explorer and install them for your Windows user. [WezTerm font directories](https://wezterm.org/config/lua/config/font_dirs.html)
 
@@ -42,7 +42,7 @@ The wrapper passes a Windows path to PowerShell using `wslpath`. Its script poli
 
 ## Keybindings
 
-Caps Lock taps Escape, holds left Win+Alt, and double-tap-holds left Win+Alt+Shift. In the table, **Leader** means the held chord. To add Ctrl, hold Ctrl while using the Leader. Right Alt (AltGr) stays outside the Leader chord.
+Caps Lock taps Escape, holds left Win+Alt, and double-tap-holds left Win+Alt+Shift. Tap it three times quickly to toggle Caps Lock. In the table, **Leader** means the held chord. To add Ctrl, hold Ctrl while using the Leader. Right Alt (AltGr) stays outside the Leader chord.
 
 | Keys                                            | Action                                                                       |
 | ----------------------------------------------- | ---------------------------------------------------------------------------- |
