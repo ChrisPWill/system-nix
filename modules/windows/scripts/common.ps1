@@ -36,7 +36,7 @@ function Get-FileHashValue($Path) {
     return $null
 }
 
-function Write-ReplacedFile($Path, [scriptblock]$WriteStage, [scriptblock]$CheckDestination = {}) {
+function Write-ReplacedFile($Path, [scriptblock]$WriteStage, [scriptblock]$CheckDestination = {}, [switch]$CreateOnly) {
     $directory = [IO.Path]::GetDirectoryName($Path)
     $null = [IO.Directory]::CreateDirectory($directory)
     $stage = Join-Path $directory ('.system-nix-' + [guid]::NewGuid().ToString('N') + '.tmp')
@@ -47,7 +47,7 @@ function Write-ReplacedFile($Path, [scriptblock]$WriteStage, [scriptblock]$Check
             if ($delay) { Start-Sleep -Milliseconds $delay }
             & $CheckDestination
             try {
-                if ([IO.File]::Exists($Path)) { [IO.File]::Replace($stage, $Path, [NullString]::Value) }
+                if (!$CreateOnly -and [IO.File]::Exists($Path)) { [IO.File]::Replace($stage, $Path, [NullString]::Value) }
                 else { [IO.File]::Move($stage, $Path) }
                 return
             } catch {
@@ -64,12 +64,14 @@ function Write-ReplacedFile($Path, [scriptblock]$WriteStage, [scriptblock]$Check
     }
 }
 
-function Copy-VerifiedFile($Source, $Destination, $Hash, [scriptblock]$CheckDestination = {}) {
+function Copy-VerifiedFile($Source, $Destination, $Hash, [scriptblock]$CheckDestination = {}, [switch]$CreateOnly) {
     Write-ReplacedFile $Destination {
         param($stage)
         [IO.File]::Copy($Source, $stage)
+        # Bundle files come from a read-only Nix store. The native copy must remain replaceable.
+        [IO.FileInfo]::new($stage).IsReadOnly = $false
         if ((Get-FileHashValue $stage) -ne $Hash) { throw "Staged hash mismatch: $Destination" }
-    } $CheckDestination
+    } $CheckDestination -CreateOnly:$CreateOnly
     if ((Get-FileHashValue $Destination) -ne $Hash) { throw "Deployed hash mismatch: $Destination" }
 }
 
@@ -140,36 +142,44 @@ function Read-Bundle($Bundle, $Roots, $StateDir) {
             $package.scope -notin @($null, 'user', 'machine') -or $package.manual -isnot [bool]) {
             throw "Invalid package: $($entry.Name)"
         }
+        $options = $package.PSObject.Properties['setupInstallerOptions']
+        if ($options -and ($options.Value -isnot [array] -or
+            @($options.Value | Where-Object { $_ -notmatch '^[a-z][a-z0-9_]*=[a-z0-9._-]+$' }).Count)) {
+            throw "Invalid setup installer options: $($entry.Name)"
+        }
     }
     $manifest
 }
 
-function Invoke-WinGet([string[]]$Arguments) {
+function Invoke-WinGet([string[]]$Arguments, [switch]$ShowOutput) {
     $winget = Get-Command winget.exe -CommandType Application -ErrorAction SilentlyContinue
     if (!$winget) { return @{ code = $null; output = @() } }
-    $output = @(& $winget.Source @Arguments)
+    $output = @(& $winget.Source @Arguments | ForEach-Object {
+        if ($ShowOutput) { Write-Host $_ } else { $_ }
+    })
     @{ code = $LASTEXITCODE; output = $output }
 }
 
-function Get-PackagePlan($Packages) {
-    foreach ($entry in $Packages.PSObject.Properties) {
-        $pkg = $entry.Value
-        $result = Invoke-WinGet @('list', '--id', $pkg.id, '--exact', '--source', $pkg.source, '--disable-interactivity')
-        $available = $null -ne $result.code
-        $version = $null
-        if ($available -and $result.code -eq 0) {
-            $idPattern = [regex]::Escape($pkg.id)
-            foreach ($line in $result.output) {
-                if ("$line" -match "\s$idPattern\s+(\S+)") { $version = $Matches[1]; break }
-            }
+function Get-PackageStatus($Package) {
+    $result = Invoke-WinGet @('list', '--id', $Package.id, '--exact', '--source', $Package.source, '--disable-interactivity')
+    $available = $null -ne $result.code
+    $version = $null
+    if ($available -and $result.code -eq 0) {
+        $idPattern = [regex]::Escape($Package.id)
+        foreach ($line in $result.output) {
+            if ("$line" -match "\s$idPattern\s+(\S+)") { $version = $Matches[1]; break }
         }
-        $status = if ($version) {
-            if ($pkg.version -and $version -ne $pkg.version) { 'version-mismatch' } else { 'installed' }
-        } elseif (!$available) { 'winget-unavailable' }
-        elseif ($result.code -eq [int]0x8A150014) { 'missing' }
-        else { 'detection-failed' }
-        [pscustomobject]@{ package = $pkg; status = $status; installedVersion = $version; code = $result.code }
     }
+    $status = if ($version) {
+        if ($Package.version -and $version -ne $Package.version) { 'version-mismatch' } else { 'installed' }
+    } elseif (!$available) { 'winget-unavailable' }
+    elseif ($result.code -eq [int]0x8A150014) { 'missing' }
+    else { 'detection-failed' }
+    [pscustomobject]@{ package = $Package; status = $status; installedVersion = $version; code = $result.code }
+}
+
+function Get-PackagePlan($Packages) {
+    foreach ($entry in $Packages.PSObject.Properties) { Get-PackageStatus $entry.Value }
 }
 
 function Invoke-PackageInstall($Entry) {

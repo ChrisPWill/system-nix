@@ -3,6 +3,17 @@ function Get-GenerationDirectory($StateDir, $Id) {
     Resolve-ManagedPath $StateDir "generations/$Id"
 }
 
+function Read-DeploymentState($StatePath) {
+    if ([IO.File]::Exists($StatePath)) { Read-JsonFile $StatePath }
+    else { [pscustomobject]@{ history = @(); pending = $null; rollingBack = $false } }
+}
+
+function Assert-DeploymentReady($State) {
+    if ($State.pending -or $State.rollingBack) {
+        throw 'A deployment was interrupted or failed. Run sw --windows --rollback before trying again.'
+    }
+}
+
 function Get-DeploymentPlan($Manifest, $Previous, $Roots, $StateDir, [switch]$Force) {
     $old = @{}
     foreach ($file in $Previous) {
@@ -83,7 +94,7 @@ function Undo-Generation($StateDir, $StatePath, $State, $Roots, [switch]$DryRun,
 }
 
 function Invoke-Deployment {
-    param($Bundle, [switch]$DryRun, [switch]$Install, [switch]$Force, [switch]$Rollback)
+    param($Bundle, [switch]$DryRun, [switch]$Install, [switch]$Force, [switch]$Rollback, [scriptblock]$ConfirmPlan)
 
     if ($Install -and ($Rollback -or $DryRun)) { throw 'Choose installation, dry-run or rollback separately.' }
     $roots = Get-WindowsRoots
@@ -96,13 +107,12 @@ function Invoke-Deployment {
             $lockPath = Resolve-ManagedPath $stateDir 'deployment.lock'
             $lock = [IO.File]::Open($lockPath, 'OpenOrCreate', 'ReadWrite', 'None')
         }
-        $state = if ([IO.File]::Exists($statePath)) { Read-JsonFile $statePath }
-        else { [pscustomobject]@{ history = @(); pending = $null; rollingBack = $false } }
+        $state = Read-DeploymentState $statePath
         if ($Rollback) {
             Undo-Generation $stateDir $statePath $state $roots -DryRun:$DryRun -Force:$Force
             return
         }
-        if ($state.pending -or $state.rollingBack) { throw 'A deployment was interrupted or failed. Use --rollback to recover before deploying again.' }
+        Assert-DeploymentReady $state
 
         $manifest = Read-Bundle $Bundle $roots $stateDir
         $previous = @()
@@ -113,7 +123,7 @@ function Invoke-Deployment {
             $previous = $priorGeneration.files
             $previousIdentity = $priorGeneration.identity
         }
-        $plan = @(Get-DeploymentPlan $manifest $previous $roots $stateDir -Force:$Force)
+        $plan = @(Get-DeploymentPlan $manifest $previous $roots $stateDir -Force:($Force -or $ConfirmPlan))
         # Resolve replacements before creating files. Register entry points after the app files are present.
         $changes = @($plan | Where-Object { $_.before -ne $_.after } | Sort-Object {
             if ($_.file.root -in @('startup', 'programs')) {
@@ -126,11 +136,19 @@ function Invoke-Deployment {
             $manual = if ($entry.package.manual -or $entry.package.scope -eq 'machine') { ' (manual provisioning)' } else { '' }
             Write-Host "$($entry.package.id): $($entry.status)$manual"
         }
+        if (!$ConfirmPlan -and ($packages | Where-Object {
+            $_.status -ne 'installed' -and ($_.package.manual -or $_.package.scope -eq 'machine')
+        })) {
+            Write-Host 'Run sw --windows --setup for guided installation of the native desktop apps.'
+        }
         foreach ($change in $changes) {
             $verb = if (!$change.after) { 'Remove' } elseif ($change.before) { 'Replace' } else { 'Create' }
             Write-Host "$verb $(Get-ManagedDestination $roots $change.file $stateDir)"
         }
         if ($DryRun) { return }
+        if ($ConfirmPlan -and $changes.Count -and !(& $ConfirmPlan)) {
+            throw 'Configuration deployment cancelled. Run sw --windows --setup to resume.'
+        }
 
         $id = [guid]::NewGuid().ToString('N')
         $directory = Get-GenerationDirectory $stateDir $id

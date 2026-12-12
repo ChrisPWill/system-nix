@@ -18,6 +18,12 @@ assert {entry["id"] for entry in manifest["packages"].values()} == {
     "glzr-io.glazewm", "AmN.yasb", "Flow-Launcher.Flow-Launcher", "wez.wezterm"
 }
 assert manifest["packages"]["yasb"]["scope"] == "machine"
+assert manifest["packages"]["glazewm"]["setupInstallerOptions"] == ["Custom_InstallZebar=0"]
+kanata_exe = (bundle / "bootstrap/kanata.exe").read_bytes()
+assert hashlib.sha256(kanata_exe).hexdigest() == manifest["kanataX64Sha256"]
+pe_offset = struct.unpack_from("<I", kanata_exe, 0x3C)[0]
+assert kanata_exe[pe_offset:pe_offset + 4] == b"PE\0\0"
+assert struct.unpack_from("<H", kanata_exe, pe_offset + 4)[0] == 0x8664
 destinations = set()
 for entry in manifest["files"]:
     assert entry.keys() == {"name", "owner", "path", "root", "activation", "payload", "sha256"}

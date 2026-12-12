@@ -34,6 +34,7 @@ in
     nativeBuildInputs = [pkgs.powershell pkgs.lua pkgs.kanata (pkgs.python3.withPackages (ps: [ps.pyyaml]))];
   } (
     assert denied.windows.packages == {} && denied.windows.files == {};
+    assert denied.windows.setup.kanataX64 == null;
     assert !(desktopOnly.windows.files ? gaming-shortcut);
     assert rejects (invalidFile ".GLZR/glazewm/config.yaml");
     assert lib.all (path: rejects (invalidFile path)) ["../escape" "/absolute" "C:/absolute" "a\\b" "a/CON.txt"]; ''
@@ -45,6 +46,7 @@ in
       export XDG_CONFIG_HOME="$TMPDIR/config"
       pwsh -NoLogo -NoProfile -NonInteractive -File ${../modules/windows/tests/deployment.ps1} -Bundle ${bundle}
       pwsh -NoLogo -NoProfile -NonInteractive -File ${../modules/windows/tests/mode.ps1} -Bundle ${bundle}
+      pwsh -NoLogo -NoProfile -NonInteractive -File ${../modules/windows/tests/setup.ps1} -Bundle ${bundle}
       touch "$out"
     ''
   )

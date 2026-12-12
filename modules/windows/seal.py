@@ -7,6 +7,9 @@ manifest = json.loads(pathlib.Path(sys.argv[1]).read_text())
 bundle = pathlib.Path(sys.argv[2])
 for file in manifest["files"]:
     file["sha256"] = hashlib.sha256((bundle / file["payload"]).read_bytes()).hexdigest()
+kanata = bundle / "bootstrap/kanata.exe"
+if kanata.is_file():
+    manifest["kanataX64Sha256"] = hashlib.sha256(kanata.read_bytes()).hexdigest()
 identity = {
     "manifest": manifest,
     "scripts": {

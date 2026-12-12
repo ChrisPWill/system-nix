@@ -4,19 +4,17 @@ The `personal-pc-win` profile builds GlazeWM, YASB, Kanata and WezTerm settings 
 
 ## First deployment
 
-1. Keep this repository on the WSL filesystem. Set your preferred WSL distribution as the Windows default, or set `windows.programs.wezterm.wslDistribution` to its exact name. Run your usual Home Manager switch once to add the Windows subcommand to `sw`. [WezTerm launch configuration](https://wezterm.org/config/launch.html)
-2. In a Windows terminal, make sure `winget --version` works. Install the machine-wide apps with WinGet when you are ready to approve their installers. In an interactive GlazeWM installer, choose GlazeWM only and leave Zebar unchecked. Use the YASB command as shown because its WinGet manifest omits its scope. Sign out and in if new executables are missing from PATH. [GlazeWM installation](https://github.com/glzr-io/glazewm#installation), [WezTerm installation](https://wezterm.org/install/windows.html), [YASB installation](https://docs.yasb.dev/v2/installation), [Microsoft App Installer](https://learn.microsoft.com/en-us/windows/package-manager/winget/)
+Keep this repository on the WSL filesystem. Run `sw` once to install the current wrapper, then run the guided setup from an interactive WSL terminal. Use a terminal other than native WezTerm if it has been holding `.wezterm.lua` open.
 
-   ```powershell
-   winget install --exact --id glzr-io.glazewm --source winget --scope machine
-   winget install --exact --id wez.wezterm --source winget --scope machine
-   winget install --exact --id AmN.yasb --source winget
-   ```
+```sh
+sw --windows --setup
+```
 
-3. Download the Windows archive for your CPU from Kanata releases. Extract the **GUI WinIOv2** binary without command execution support and save it as `%LOCALAPPDATA%\system-nix\desktop\kanata.exe`. Create the directory if needed. Run it as your usual user. This variant uses the Windows low-level keyboard hook and SendInput. The Interception variant requires a kernel driver. [Kanata Windows releases and binary variants](https://github.com/jtroo/kanata/releases)
-4. From WSL, run `sw --windows --dry-run`. Use `sw --windows --install` to install `Flow-Launcher.Flow-Launcher` for your user and apply the configuration. If all four WinGet packages are already present, use `sw --windows`. Review any existing-file conflict before rerunning with `--force`. [Flow Launcher installation](https://github.com/Flow-Launcher/docs/blob/main/installation.md)
-5. In GlazeWM, YASB and Flow Launcher, turn off their own sign-in startup if enabled. The bundle creates one Windows Startup entry for GlazeWM, YASB and Kanata. Open Flow Launcher from the Start menu once to complete setup. In its Settings, choose a dark theme and clear or move its independent Alt+Space shortcut if it conflicts with games. For a fresh installation, leave app settings and history in Flow Launcher's native profile. [Flow Launcher usage](https://github.com/Flow-Launcher/docs/blob/main/usage-tips.md)
-6. Sign out and back in, or run `%LOCALAPPDATA%\system-nix\desktop\windows-desktop-mode.cmd` directly in Windows. The startup script starts GlazeWM first, then YASB and Kanata. Kanata runs in the tray after the command window closes. Look for `startup.log` and `kanata_log.txt` in `%LOCALAPPDATA%\system-nix\desktop` if startup fails.
+Setup skips apps that WinGet already detects and asks before launching each missing installer. It waits for the installer and checks the app again. For machine-wide apps, finish any installer dialogs and review the Windows administrator prompt as it appears. The GlazeWM install asks WinGet to exclude Zebar. Setup omits the scope filter on machine-wide installers so WinGet can select YASB's MSI, whose manifest omits scope. [WinGet install](https://learn.microsoft.com/en-us/windows/package-manager/winget/install)
+
+Setup can copy the pinned Kanata GUI WinIOv2 executable on x64 Windows. It keeps any existing `kanata.exe` and walks you through adding the right binary on other architectures. It also walks through sign-in settings, shows the file changes for approval, and offers to start the desktop and open Flow Launcher settings. Quit at a prompt and rerun setup to resume. Package installations and the Kanata executable remain in place after configuration rollback. [Kanata v1.12.0](https://github.com/jtroo/kanata/releases/tag/v1.12.0), [Flow Launcher usage](https://github.com/Flow-Launcher/docs/blob/main/usage-tips.md)
+
+WezTerm uses the Windows default WSL distribution. Set `windows.programs.wezterm.wslDistribution` to its exact name to select a different one. [WezTerm launch configuration](https://wezterm.org/config/launch.html)
 
 The bundle provides Fantasque Sans Mono Nerd Font to native WezTerm in its private font directory. To use the same font in other Windows applications, select the four fonts in `%USERPROFILE%\.system-nix-fonts` in Explorer and install them for your Windows user. [WezTerm font directories](https://wezterm.org/config/lua/config/font_dirs.html)
 
@@ -25,6 +23,7 @@ The bundle provides Fantasque Sans Mono Nerd Font to native WezTerm in its priva
 | Command                   | Effect                                                                                              |
 | ------------------------- | --------------------------------------------------------------------------------------------------- |
 | `sw`                      | Switch Home Manager as usual.                                                                       |
+| `sw --windows --setup`    | Guide first-time provisioning, verify installs, deploy files, and offer to start the desktop.       |
 | `sw --windows --build`    | Build the sealed bundle and print its store path.                                                   |
 | `sw --windows --dry-run`  | Check package status, show proposed file changes and surface conflicts.                             |
 | `sw --windows`            | Deploy files and reload running apps whose managed configuration changed.                           |
@@ -32,10 +31,11 @@ The bundle provides Fantasque Sans Mono Nerd Font to native WezTerm in its priva
 | `sw --all`                | Switch Home Manager, then deploy Windows configuration.                                             |
 | `sw --windows --rollback` | Recover an interrupted generation or undo the last recorded deployment. Add `--dry-run` to preview. |
 
-Before installing the new `sw` wrapper, build from the repository with:
+You can also run the wizard directly from WSL before switching Home Manager.
 
 ```sh
-nix build --no-link --print-out-paths '.#homeConfigurations."cwilliams@personal-pc-win".config.windows.bundle'
+bundle=$(nix build --no-link --print-out-paths '.#homeConfigurations."cwilliams@personal-pc-win".config.windows.bundle')
+powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "$(wslpath -w "$bundle/setup.ps1")"
 ```
 
 The wrapper passes a Windows path to PowerShell using `wslpath`. Its script policy applies to the PowerShell invocation. Windows applications load their files from NTFS once deployed. Save the path of a known-good bundle if you want to invoke its `rollback.ps1` from Windows PowerShell while the current Nix configuration cannot build. You can also store a copy of a trusted bundle on NTFS for use when WSL is unavailable. [WSL interoperability](https://learn.microsoft.com/en-us/windows/wsl/filesystems#run-windows-tools-from-linux)
@@ -96,6 +96,6 @@ PowerShell validates destinations against Windows known folders, case-insensitiv
 
 ## Verification
 
-Run `nix build .#checks.x86_64-linux.windows-config` from WSL. The check builds the bundle, parses the generated data and configurations, tests application approval and path validation, verifies workspace keys and Stylix propagation, and runs mock PowerShell deployment and mode tests. The deployment fixture can also run in Windows PowerShell with `-Bundle` pointing to the generated bundle. It uses a disposable Windows TEMP directory and mocks application commands.
+Run `nix build .#checks.x86_64-linux.windows-config` from WSL. The check builds the bundle, parses the generated data and configurations, tests application approval and path validation, verifies workspace keys and Stylix propagation, and runs PowerShell fixtures for setup, deployment and mode changes. The setup fixture covers installer failure and manual retry, interrupted setup, replacement approval, and rerunning setup with the apps installed. These fixtures also run in Windows PowerShell with `-Bundle` pointing to the generated bundle. They use disposable directories and mock installers and application commands.
 
 A live smoke test still needs to verify installer prompts, application parsing and reloads, native sign-in startup, the Caps Lock timings and reserved shortcuts, reconnecting the bar to GlazeWM, WSL and PowerShell tabs in WezTerm, and stopping and restoring the desktop before a fullscreen game. To verify independence from WSL, close the WezTerm WSL panes and shut down WSL from Windows during that test.

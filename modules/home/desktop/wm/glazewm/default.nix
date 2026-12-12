@@ -76,6 +76,8 @@ in {
       packages.glazewm = {
         id = "glzr-io.glazewm";
         scope = "machine";
+        # The upstream bundle defaults to including Zebar alongside GlazeWM.
+        setupInstallerOptions = ["Custom_InstallZebar=0"];
       };
       files = {
         glazewm = {

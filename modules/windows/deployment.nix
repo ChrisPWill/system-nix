@@ -46,8 +46,7 @@
     ];
   manifest = pkgs.writeText "windows-manifest.json" (builtins.toJSON {
     schemaVersion = 1;
-    inherit (cfg) profile;
-    inherit (cfg) retainGenerations packages;
+    inherit (cfg) profile retainGenerations packages;
     files = map (file: removeAttrs file ["source" "text"]) files;
   });
 in {
@@ -68,6 +67,11 @@ in {
       default = 5;
       description = "Number of configuration deployments available for rollback.";
     };
+    setup.kanataX64 = mkOption {
+      type = types.nullOr types.path;
+      default = null;
+      description = "Pinned Kanata GUI executable offered by guided setup on x64 Windows.";
+    };
     packages = mkOption {
       default = {};
       type = types.attrsOf (types.submodule {
@@ -83,6 +87,11 @@ in {
             default = null;
           };
           manual = mkEnableOption "installation outside the unprivileged WinGet workflow";
+          setupInstallerOptions = mkOption {
+            type = types.listOf (types.strMatching "[A-Za-z][A-Za-z0-9_]*=[A-Za-z0-9._-]+");
+            default = [];
+            description = "Installer properties passed by guided WinGet setup.";
+          };
         };
       });
     };
@@ -116,6 +125,10 @@ in {
       } ''
         mkdir -p "$out/files"
         cp ${./scripts}/*.ps1 "$out/"
+        ${lib.optionalString (cfg.setup.kanataX64 != null) ''
+          mkdir "$out/bootstrap"
+          cp ${cfg.setup.kanataX64} "$out/bootstrap/kanata.exe"
+        ''}
         ${lib.concatMapStringsSep "\n" (file: let
           source =
             if file.source == null
