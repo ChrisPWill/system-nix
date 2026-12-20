@@ -1,13 +1,16 @@
 ---
 name: pr-description-improver
-description: Write or tighten a pull request description so it carries only what the diff cannot. Use when drafting a PR body, improving an existing description, or preparing to raise a PR.
+description: Write or tighten a pull request title and description so reviewers and future maintainers can find and understand the change and its rationale. Use when drafting a PR body, improving an existing description, or preparing to raise a PR.
 ---
 
 # PR Description Improver
 
-The diff already shows what changed. The description exists for what a reviewer
-cannot read off the diff: why the change was made, which alternatives were
-rejected, where the risk sits, and how to review it efficiently.
+A PR description is a permanent record for reviewers and future maintainers.
+Summarize the important change so someone can find it in history and understand
+its effect without opening the diff. Preserve the context and decisions they
+will need when maintaining or reconsidering the change.
+
+Adapted from [Google's guidance on change descriptions](https://google.github.io/eng-practices/review/developer/cl-descriptions.html).
 
 ## When to Use
 
@@ -19,8 +22,9 @@ rejected, where the risk sits, and how to review it efficiently.
 
 - writing commit messages — use `git-commit`
 - writing a tech proposal or user story — those are upstream artifacts
-- the PR is a pure mechanical change (dependency bump, generated file, rename);
-  a one-line title and body is the correct output
+
+Mechanical and tool-generated changes follow the same principles. A specific
+title and a sentence of context are often sufficient.
 
 ## Ticket Link (required)
 
@@ -35,32 +39,46 @@ If no ticket exists, stop and ask. Do not raise a PR against an invented key and
 do not quietly omit it — an unticketed change is either a tracking gap or a sign
 the work belongs to existing scope.
 
+## Title
+
+Write a short, specific imperative sentence that stands alone in search results
+and history. Name the affected behavior or component and the actual change.
+For example, use `Skip expired sessions during token refresh` for an authentication
+bug. For refactors, name the dependency or responsibility that changes.
+
+Follow the repository's title convention, including the ticket key. Keep
+optional category prefixes or labels short so the change remains easy to scan.
+
 ## Core Rules
 
-1. **Cut what the diff says.** Do not restate file-by-file changes, function
-   names, or the shape of the code. Explain an implementation detail only when a
-   reviewer would otherwise misread it and a comment wouldn't be a better mechanism,
-   for example, when there is a known gap that is left to a follow-up ticket/PR.
+1. **Summarize the effect.** Cover the major behavioral or structural changes
+   at the level a reader needs to understand the PR. Use established domain
+   terms, component names and symptoms that a future maintainer might search for.
+   Cut file-by-file inventories and routine implementation detail.
 2. **Lead with why.** The first paragraph states the problem and the decision.
-   If the ticket already states the problem, link it and go straight to the
-   decision.
+   Include enough context to make that decision understandable if the linked
+   ticket or design document becomes inaccessible. Keep links for deeper
+   background.
 3. **One claim per line.** No throat-clearing, no "this PR does X" preamble, no
    restating the title.
 4. **Never tag people.** No `@handles`, no "cc" lines, no named reviewers.
    Routing belongs in the reviewer field or a chat message, not in a permanent
    record. Refer to roles or teams if context genuinely requires it.
-5. **Related work is a pointer, not a story.** Prior work and follow-up work get
-   one line each, maximum. Let PR and ticket numbers do the work:
-   `Follows #412. Deletes the legacy path in ENG-1180.` If a follow-up needs a
-   paragraph, it needs its own ticket.
+5. **Keep related work concise.** Give prior work and follow-up work a short
+   reference with enough context to identify their relevance.
+   `Follows #412 (retry handling). Deletes the legacy path in ENG-1180.`
+   Explain a dependency on related work when it is essential to understanding
+   the current decision.
 6. **Describe the end state, not the journey.** Never narrate the PR's own
    history — no "review turned up", "initially I tried", "this was found while
    testing". A fix made during review is simply part of the change. The reader
    needs what the code does, not how it got there.
-7. **Don't explain the wiring.** Leave out how the change is assembled —
-   factories, injection points, where a value is bound — even when the shape is
-   unusual. That's what the diff is for. If the approach needs defending, defend
-   it in a reply to whoever questions it, not pre-emptively in the body.
+7. **Preserve significant decisions.** Explain implementation details when
+   they clarify the rationale, constraints, trade-offs or intended end state.
+   A refactor may need to explain why a temporary dependency remains and what
+   it enables next. Leave routine assembly details to the diff. Record
+   relevant limitations, rejected alternatives and measured evidence when
+   they explain the decision.
 
 ## Voice
 
@@ -135,11 +153,12 @@ share a boundary, a process, or a trust zone.
 
 Drop any heading that would be empty. Most PRs need only the first two.
 
-Target under 200 words for the body. Most land between 100 and 200. Past 250
-you're almost certainly explaining the diff or narrating the work.
+Aim for under 200 words for the body. Small changes often need only a sentence
+or two. Keep additional context when it helps a future reader understand a
+significant decision, limitation or result.
 
 ```markdown
-<Why this change, and the decision made. 1-2 sentences.>
+<Why this change, and the decision made. 1-2 sentences, with the ticket link.>
 
 ## What changed
 
@@ -151,7 +170,7 @@ you're almost certainly explaining the diff or narrating the work.
 
 ## Risk
 
-<Any risk that is likely to lead to an incident. Omit by default, only include if there is risk beyond a normal engineering expectation.>
+<Material risks, limitations or trade-offs. Omit when there are none worth documenting.>
 
 ## Related
 
@@ -178,20 +197,23 @@ suggest, then follow the user's call.
 1. **Read the actual diff** — `gh pr diff` or `git diff <base>...HEAD`. Never
    write a description from the branch name, the ticket, or the commit log
    alone.
-2. **Extract what is not visible in the diff**: the reason, the rejected
-   alternatives, the risk, the review path.
-3. **Draft against the structure above.**
-4. **Run a cut pass.** Delete every line a reviewer would learn from the diff
-   itself. Delete every sentence that survives as a fragment. Count the words —
-   over 200 means cutting, not rewording, unless the length is coming from the
-   PR doing several things at once (see above).
-5. **Check the rules**: ticket in title and description, no tags, related work
-   within its line budget, risk kept to a line each unless a risk is genuinely
-   likely and hard to undo, every table and diagram earning its space, nothing
-   from the banned register.
+2. **Extract the essential context.** Identify the major changes, the reason,
+   relevant alternatives and constraints, known limitations, and supporting
+   evidence such as verified benchmark results or design references.
+3. **Draft the title and body against the guidance above.**
+4. **Run a cut pass.** Remove repetition and implementation details that add
+   no context. Read the title on its own, then read the body without opening
+   its links or diff. Preserve enough information to understand and find the
+   change later.
+5. **Check the rules.** Verify the ticket in title and description, no people
+   tags, concise related work and risks, every table and diagram earning its
+   space, and nothing from the banned register.
 6. **Ask, do not invent.** If the why or the rollout plan is not recoverable
    from the diff, commits, or linked ticket, ask rather than guessing — a
    plausible fabricated rationale is worse than an open question.
+7. **Check again before submission.** Compare the title and description with
+   the current diff, especially after review changes. Update stale claims,
+   limitations and validation results.
 
 ## Example
 
@@ -222,9 +244,9 @@ shape traffic before it leaves the process. [ENG-1187](https://linear.app/…)
 ## Risk
 
 Limiter state is per-pod, so the effective cluster limit scales with replica
-count — acceptable at current fleet size (ENG-1204).
+count. The limit is sufficient at the current fleet size.
 
 ## Related
 
-Builds on #388 (retry handling). Follow-up: ENG-1204.
+Builds on #388 (retry handling). Share limiter state across pods in ENG-1204.
 ```
