@@ -11,13 +11,33 @@
   utils = inputs.nixCats.utils;
   mainNixCatsPackageName = "meow";
 
-  commonSettings = {
-    suffix-path = true;
-    suffix-LD = true;
-    wrapRc = true;
-    hosts.python3.enable = true;
-    hosts.node.enable = true;
-  };
+  commonSettings =
+    {
+      suffix-path = true;
+      suffix-LD = true;
+      wrapRc = true;
+      hosts.python3.enable = true;
+      hosts.node.enable = true;
+    }
+    // lib.optionalAttrs pkgs.stdenv.hostPlatform.isLinux {
+      # nixCats still reads nvim.desktop, renamed in Neovim 0.13.
+      # Keep the cached Neovim build and provide the old filename until nixCats supports it.
+      neovim-unwrapped = pkgs.symlinkJoin {
+        name = "neovim-unwrapped-${pkgs.neovim-unwrapped.version}-desktop-compat";
+        inherit (pkgs.neovim-unwrapped) version meta;
+        passthru =
+          pkgs.neovim-unwrapped.passthru
+          // {
+            inherit (pkgs.neovim-unwrapped) lua;
+          };
+        paths = [pkgs.neovim-unwrapped];
+        postBuild = ''
+          if [ ! -e "$out/share/applications/nvim.desktop" ]; then
+            ln -s org.neovim.nvim.desktop "$out/share/applications/nvim.desktop"
+          fi
+        '';
+      };
+    };
 
   commonCategories = {
     general = true;
