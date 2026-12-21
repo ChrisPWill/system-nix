@@ -31,6 +31,10 @@
     # GUI apps installed from nixpkgs are worse than their Homebrew casks.
     mac-app-util.url = "github:hraban/mac-app-util";
     mac-app-util.inputs.nixpkgs.follows = "nixpkgs";
+    # Held back: later cl-nix-lite fetches closer-mop from codeberg.org,
+    # which returns 403 on this network, so the sbcl build behind
+    # mac-app-util fails. Unpin once codeberg is reachable again.
+    mac-app-util.inputs.cl-nix-lite.url = "github:hraban/cl-nix-lite/eb584721e5e799bafe0c6210a8a1a398f90e8ac0";
 
     home-manager.url = "github:nix-community/home-manager";
     home-manager.inputs.nixpkgs.follows = "nixpkgs";
