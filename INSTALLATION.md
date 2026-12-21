@@ -234,6 +234,57 @@ Ensure Nix is installed, then activate the standalone Home Manager profile:
 nix-shell -p home-manager --run "home-manager switch --flake ~/.system-nix#cwilliams@<hostname>"
 ```
 
+#### Agentic development in WSL
+
+The `cwilliams@personal-pc-win` profile installs the pinned Linux Codex CLI
+and its bundled Bubblewrap sandbox, Git, GitHub CLI, fish and direnv.
+After the initial activation, apply updates with `sw` and open a new WSL
+terminal. Check the CLI with:
+
+```bash
+command -v codex
+file -L "$(command -v codex)"
+codex --version
+```
+
+If needed, sign in with `codex login` and `gh auth login`. Codex keeps its
+authentication, sessions and editable configuration in its existing
+`~/.codex` directory. Home Manager manages the CLI and shared agent instructions.
+
+Keep project checkouts and build output under `~/projects` for native Linux
+filesystem performance. For a Windows checkout, inspect `git status` and
+local branches first. Commit and push any work you can safely share, then
+clone the remote into WSL. Use a Git bundle for unpublished commits and copy any uncommitted changes
+and needed untracked files separately. Verify local branches and work in the
+new checkout before retiring the original. Rebuild generated artifacts inside WSL.
+Windows tools remain available by their `.exe` names, including
+`explorer.exe .` to open the current directory.
+
+Each project owns its toolchain in its own `flake.nix`. From the project
+directory, review an existing `.envrc` (or create one containing `use flake`),
+then run `direnv allow`. Fish loads the environment automatically and
+nix-direnv caches it. Launch `codex` from that shell. Alternatively, run
+`nix develop -c codex` directly. In either case the project environment is
+available to Codex; if you have customized Codex's shell environment policy,
+check that it allows the project variables and PATH you need.
+
+For sandbox troubleshooting, run these commands from a regular WSL terminal:
+
+```bash
+uname -r
+unshare -Ur true
+codex sandbox -P :workspace -- uname -s
+```
+
+The last command should print `Linux`. If namespaces fail, check for WSL
+updates with `wsl --update` from Windows and consult the distribution's
+Bubblewrap/AppArmor guidance. If the distribution requires an AppArmor
+profile for Bubblewrap, use the distribution-supported package and profile.
+Keep sandboxing, approvals and host-wide namespace restrictions enabled.
+
+See [WSL filesystem guidance](https://learn.microsoft.com/en-us/windows/wsl/filesystems)
+and [Codex sandboxing](https://developers.openai.com/docs/sandboxing).
+
 ## Windows VM Installation
 
 This repository can be booted and explored inside a Windows-hosted VM by using
