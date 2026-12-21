@@ -34,26 +34,34 @@ cleanup() {
 }
 trap cleanup EXIT
 
-toml2json "$OMNIWM_POLICY_PATH" >"$policy_json"
+# Luau has one table type, so an empty table reads back as an empty array,
+# and jq keeps number literals as written (600.0 vs 600). Normalising both up
+# front keeps every comparison below like-for-like and the rendered file in
+# OmniWM's own number style.
+normalise='walk(if . == {} then [] elif type == "number" then . + 0 else . end)'
+jq "$normalise" "$OMNIWM_POLICY_PATH" >"$policy_json"
 jq -e '{appRules: [.appRules[]?.id]}' "$policy_json" >"$current_ids_json"
 
 for _attempt in 1 2 3; do
   work_dir=$(mktemp -d "$config_dir/.omniwm-merge.XXXXXX")
   cleanup_dirs+=("$work_dir")
-  snapshot="$work_dir/settings.toml"
+  # luau-to-json requires "./settings", so the snapshot keeps that name.
+  snapshot="$work_dir/settings.luau"
+  dumper="$work_dir/luau-to-json.luau"
   live_json="$work_dir/live.json"
   merged_json="$work_dir/merged.json"
-  merged_toml="$work_dir/merged.toml"
+  merged_luau="$work_dir/merged.luau"
   previous_ids_json="$work_dir/previous-ids.json"
-  cleanup_paths+=("$snapshot" "$live_json" "$merged_json" "$merged_toml" "$previous_ids_json")
+  cleanup_paths+=("$snapshot" "$dumper" "$live_json" "$merged_json" "$merged_luau" "$previous_ids_json")
 
   if [[ -e $OMNIWM_CONFIG_PATH ]]; then
     cp "$OMNIWM_CONFIG_PATH" "$snapshot"
     original_hash=$(sha256sum "$snapshot" | cut -d ' ' -f 1)
   else
-    cp "$OMNIWM_SEED_PATH" "$snapshot"
+    jq -r -f "$OMNIWM_RENDER_FILTER" "$OMNIWM_SEED_PATH" >"$snapshot"
     original_hash=missing
   fi
+  cp "$OMNIWM_LUAU_DUMPER" "$dumper"
 
   if [[ -e $managed_ids_path ]]; then
     jq -e '.appRules | arrays' "$managed_ids_path" >/dev/null
@@ -62,17 +70,26 @@ for _attempt in 1 2 3; do
     printf '{"appRules":[]}\n' >"$previous_ids_json"
   fi
 
-  toml2json "$snapshot" >"$live_json"
+  luau "$dumper" >"$live_json"
   jq \
     --slurpfile policy_file "$policy_json" \
     --slurpfile previous_managed_ids_file "$previous_ids_json" \
     -f "$OMNIWM_MERGE_FILTER" \
-    "$live_json" >"$merged_json"
-  json2toml "$merged_json" >"$merged_toml"
+    "$live_json" | jq "$normalise" >"$merged_json"
+  jq -r -f "$OMNIWM_RENDER_FILTER" "$merged_json" >"$merged_luau"
 
-  # Parsing the rendered output again catches conversion failures before the
+  # Loading the rendered output again catches conversion failures before the
   # canonical file is touched.
-  toml2json "$merged_toml" | jq -e . >/dev/null
+  check_dir="$work_dir/check"
+  mkdir "$check_dir"
+  cleanup_paths+=("$check_dir/settings.luau" "$check_dir/luau-to-json.luau")
+  cleanup_dirs=("$check_dir" "${cleanup_dirs[@]}")
+  cp "$merged_luau" "$check_dir/settings.luau"
+  cp "$OMNIWM_LUAU_DUMPER" "$check_dir/luau-to-json.luau"
+  luau "$check_dir/luau-to-json.luau" | jq -S -c . | cmp -s - <(jq -S -c . "$merged_json") || {
+    echo "omniwm-config-merge: rendered settings.luau does not read back as the merged settings" >&2
+    exit 1
+  }
 
   if jq -e --slurpfile expected "$policy_json" '
     . as $merged
@@ -93,7 +110,7 @@ for _attempt in 1 2 3; do
   fi
 
   if $dry_run; then
-    diff -u "$snapshot" "$merged_toml" || true
+    diff -u "$snapshot" "$merged_luau" || true
     exit 0
   fi
 
@@ -107,12 +124,12 @@ for _attempt in 1 2 3; do
 
   mkdir -p "$backup_dir"
   if [[ $original_hash != missing ]]; then
-    backup_name="settings-$(date -u +%Y%m%dT%H%M%SZ)-$$.toml"
+    backup_name="settings-$(date -u +%Y%m%dT%H%M%SZ)-$$.luau"
     cp "$snapshot" "$backup_dir/$backup_name"
   fi
 
-  chmod 0644 "$merged_toml"
-  mv "$merged_toml" "$OMNIWM_CONFIG_PATH"
+  chmod 0600 "$merged_luau"
+  mv "$merged_luau" "$OMNIWM_CONFIG_PATH"
 
   managed_ids_tmp="$work_dir/managed-ids.json"
   cleanup_paths+=("$managed_ids_tmp")
@@ -121,7 +138,7 @@ for _attempt in 1 2 3; do
   mv "$managed_ids_tmp" "$managed_ids_path"
 
   if [[ -d $backup_dir ]]; then
-    find "$backup_dir" -type f -name 'settings-*.toml' -print |
+    find "$backup_dir" -type f -name 'settings-*.luau' -print |
       sort -r |
       tail -n +6 |
       while IFS= read -r old_backup; do

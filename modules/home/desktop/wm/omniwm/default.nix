@@ -4,7 +4,7 @@
   pkgs,
   ...
 }: let
-  settingsFormat = pkgs.formats.toml {};
+  settingsFormat = pkgs.formats.json {};
 
   omniwmLib = import ./lib.nix {inherit lib;};
 
@@ -21,7 +21,6 @@
     monitorRoutingOverrides = [];
 
     appearance = {
-      mode = "dark";
       tabRailAppIcons = false;
     };
 
@@ -81,7 +80,7 @@
     gestures = {
       fingerCount = 3;
       invertDirection = true;
-      mouseResizeModifierKey = "option";
+      mouseResizeModifier = "option";
       overviewGestureEnabled = false;
       overviewGestureFingerCount = 4;
       scrollEnabled = true;
@@ -94,6 +93,7 @@
       workspaceSwipeEnabled = true;
       workspaceSwipeFingerCount = 3;
       workspaceSwipeAxis = "vertical";
+      # Since the Luau migration this controls window resize speed only.
       windowGestureSensitivity = 1.0;
       windowMoveEnabled = false;
       windowMoveFingerCount = 4;
@@ -253,9 +253,10 @@
       ];
     };
 
-  seedFile = settingsFormat.generate "omniwm-settings-seed.toml" settings;
-  policyFile = settingsFormat.generate "omniwm-settings-policy.toml" policySettings;
-  configPath = "${config.xdg.configHome}/omniwm/settings.toml";
+  seedFile = settingsFormat.generate "omniwm-settings-seed.json" settings;
+  policyFile = settingsFormat.generate "omniwm-settings-policy.json" policySettings;
+  # OmniWM stopped reading settings.toml when it moved to Luau settings.
+  configPath = "${config.xdg.configHome}/omniwm/settings.luau";
   stateDir = "${config.xdg.stateHome}/system-nix/omniwm";
 
   mergeSettings = pkgs.writeShellApplication {
@@ -264,7 +265,7 @@
       pkgs.coreutils
       pkgs.diffutils
       pkgs.jq
-      pkgs.remarshal
+      pkgs.luau
     ];
     text = ''
       export OMNIWM_CONFIG_PATH=${lib.escapeShellArg configPath}
@@ -272,6 +273,8 @@
       export OMNIWM_SEED_PATH=${lib.escapeShellArg seedFile}
       export OMNIWM_POLICY_PATH=${lib.escapeShellArg policyFile}
       export OMNIWM_MERGE_FILTER=${./merge-settings.jq}
+      export OMNIWM_RENDER_FILTER=${./json-to-luau.jq}
+      export OMNIWM_LUAU_DUMPER=${./luau-to-json.luau}
 
       ${builtins.readFile ./merge-settings.sh}
     '';
