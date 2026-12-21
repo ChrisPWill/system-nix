@@ -1,4 +1,5 @@
 {
+  config,
   inputs,
   pkgs,
   ...
@@ -20,6 +21,12 @@
 
   nix.package = pkgs.nix;
 
-  programs.home-manager.enable = true;
+  # Keep gh authentication and preferences writable, including its Git credential setup.
+  home.packages = config.filterApproved {inherit (pkgs) gh;};
+
+  programs = {
+    home-manager.enable = true;
+    direnv.nix-direnv.enable = config.programs.direnv.enable;
+  };
   services.logseq-capture.enable = false;
 }
