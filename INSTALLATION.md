@@ -243,7 +243,7 @@ terminal. Check the CLI with:
 
 ```bash
 command -v codex
-file "$(command -v codex)"
+file -L "$(command -v codex)"
 codex --version
 ```
 
