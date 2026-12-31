@@ -102,22 +102,25 @@ function Invoke-ObsidianSetup($Bundle, $Hashes, $Roots) {
         }
     }
     . (Join-Path $source 'Vaults.ps1')
+    $backup = Join-Path $install 'Backup.ps1'
+    if ([IO.File]::Exists($backup) -and (Get-FileHashValue $backup) -ne $Hashes.'Backup.ps1') {
+        Write-Host "Keeping the existing installation at $install. See the Obsidian setup guide for migration."
+        return
+    }
     if (!(Get-Command git.exe -ErrorAction SilentlyContinue) -or !(Get-Command gh.exe -ErrorAction SilentlyContinue)) {
-        throw 'Install native Git and GitHub CLI, sign in with gh auth login and rerun sw --windows --obsidian.'
+        throw 'Open a new terminal to refresh PATH and rerun sw --windows --setup.'
     }
     $git = (Get-Command git.exe -CommandType Application -TotalCount 1).Source
     $gh = (Get-Command gh.exe -CommandType Application -TotalCount 1).Source
-    $owner = & $gh api user --jq .login
-    if ($LASTEXITCODE -ne 0) { throw 'Sign in with native gh auth login and run gh auth setup-git.' }
+    while ($true) {
+        $owner = & $gh api user --jq .login
+        if ($LASTEXITCODE -eq 0) { break }
+        Wait-SetupStep 'In Windows PowerShell, run gh auth login and gh auth setup-git, then press Enter to retry.'
+    }
     if ($owner -notmatch '^[a-zA-Z0-9][a-zA-Z0-9-]{0,38}$') { throw 'Expected a single GitHub account.' }
     $ownerFile = Join-Path $install 'owner.txt'
     if ([IO.File]::Exists($ownerFile) -and [IO.File]::ReadAllText($ownerFile) -cne $owner) {
         throw 'The signed-in GitHub account differs from the installed backup account.'
-    }
-    $backup = Join-Path $install 'Backup.ps1'
-    if ([IO.File]::Exists($backup) -and (Get-FileHashValue $backup) -ne $Hashes.'Backup.ps1') {
-        Write-Host "Keeping the existing installation at $install. See the recovery guide for migration."
-        return
     }
     $architecture = if ($env:PROCESSOR_ARCHITEW6432) { $env:PROCESSOR_ARCHITEW6432 } else { $env:PROCESSOR_ARCHITECTURE }
     if ($architecture -ne 'AMD64') {
@@ -125,7 +128,6 @@ function Invoke-ObsidianSetup($Bundle, $Hashes, $Roots) {
     }
     Write-Host "Windows Obsidian setup for $owner. Personal syncs with paired devices. Four vaults use private GitHub backups. Family stays local."
     Write-Host 'Pause other devices and reconcile newer changes before enabling Personal sync.'
-    if ((Read-SetupChoice 'Restore missing vaults and schedule backups for available vaults? [y/n]' @('y','n')) -eq 'n') { return }
 
     $tasks = [ordered]@{
         Personal = 'Obsidian Vault Backup'

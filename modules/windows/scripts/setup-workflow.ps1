@@ -110,10 +110,13 @@ function Initialize-SetupKanata($Bundle, $Manifest, $Roots) {
     } until ([IO.File]::Exists($destination))
 }
 
-function Invoke-SetupDesktop($Path, $Mode) {
+function Update-SetupPath {
     # Installers can add PATH entries after this PowerShell process was created.
     $env:Path = @($env:Path, [Environment]::GetEnvironmentVariable('Path', 'Machine'),
         [Environment]::GetEnvironmentVariable('Path', 'User')) -join ';'
+}
+
+function Invoke-SetupDesktop($Path, $Mode) {
     $powershell = Join-Path ([Environment]::SystemDirectory) 'WindowsPowerShell/v1.0/powershell.exe'
     & $powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -File $Path -Mode $Mode
     if ($LASTEXITCODE -ne 0) { throw "Could not run desktop $Mode. Review the error above and rerun setup or sign in again to refresh PATH." }
@@ -122,21 +125,17 @@ function Invoke-SetupDesktop($Path, $Mode) {
 . (Join-Path $PSScriptRoot 'obsidian.ps1')
 
 function Invoke-WindowsSetup {
-    param($Bundle, [switch]$Obsidian)
+    param($Bundle)
 
     $roots = Get-WindowsRoots
     $stateDir = Resolve-ManagedPath $roots.localappdata 'system-nix/deployment'
     $state = Read-DeploymentState (Resolve-ManagedPath $stateDir 'current.json')
     Assert-DeploymentReady $state
     $manifest = Read-Bundle $Bundle $roots $stateDir
-    if ($Obsidian) {
-        if (!$manifest.PSObject.Properties['obsidian']) { throw 'Obsidian recovery is disabled for this profile.' }
-        Invoke-ObsidianSetup $Bundle $manifest.obsidian $roots
-        return
-    }
     $files = @($manifest.files | ForEach-Object name)
-    Write-Host "Windows desktop setup for $($manifest.profile). You can quit and resume from this command."
+    Write-Host "Windows setup for $($manifest.profile). You can quit and resume from this command."
     foreach ($package in $manifest.packages.PSObject.Properties) { Install-SetupPackage $package.Value }
+    Update-SetupPath
     Initialize-SetupKanata $Bundle $manifest $roots
 
     if (!$state.history.Count -and 'desktop-startup' -in $files) {
@@ -148,8 +147,7 @@ function Invoke-WindowsSetup {
         (Read-SetupChoice 'Apply the file changes above? Replaced files are backed up. [y/q]' @('y', 'q')) -eq 'y'
     }
 
-    if ($manifest.PSObject.Properties['obsidian'] -and
-        (Read-SetupChoice 'Set up Obsidian sync and vault backups? [y/n]' @('y', 'n')) -eq 'y') {
+    if ($manifest.PSObject.Properties['obsidian']) {
         Invoke-ObsidianSetup $Bundle $manifest.obsidian $roots
     }
     if ('desktop-script' -notin $files) { return }
@@ -169,5 +167,5 @@ function Invoke-WindowsSetup {
         Write-Host 'Under Hotkey, clear or move Alt+Space if it conflicts. Hold Caps Lock and press Ctrl+R to open Flow Launcher from GlazeWM.'
         Wait-SetupStep 'Press Enter when you finish the settings.'
     }
-    Write-Host 'Windows desktop setup complete.'
+    Write-Host 'Windows setup complete.'
 }

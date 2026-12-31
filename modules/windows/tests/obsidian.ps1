@@ -60,7 +60,7 @@ try {
     Initialize-PersonalSync New-TestIdentity $state $personal 'test-share'
     Assert-Failure { Initialize-PersonalSync New-TestIdentity $state $personal 'different' } 'configuration differs'
     if ((Get-FileHashValue $path) -ne $before) { throw 'Existing Syncthing configuration changed.' }
-    Write-Host 'Obsidian recovery fixture passed.'
+    Write-Host 'Obsidian setup fixture passed.'
 } finally {
     [IO.Directory]::Delete($testDir, $true)
 }

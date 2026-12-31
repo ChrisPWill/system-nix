@@ -10,7 +10,7 @@ Keep this repository on the WSL filesystem. Run `sw` once to install the current
 sw --windows --setup
 ```
 
-The personal profile also offers [Obsidian recovery and sync](../../windows/OBSIDIAN.md). Run `sw --windows --obsidian` to repeat just that step.
+The personal profile includes [Obsidian, vault sync and backups](../../windows/OBSIDIAN.md) in this setup. It checks for existing vaults and asks before cloning each missing private repository.
 
 Setup skips apps that WinGet already detects and asks before launching each missing installer. It waits for the installer and checks the app again. For machine-wide apps, finish any installer dialogs and review the Windows administrator prompt as it appears. The GlazeWM install asks WinGet to exclude Zebar. Setup omits the scope filter on machine-wide installers so WinGet can select YASB's MSI, whose manifest omits scope. [WinGet install](https://learn.microsoft.com/en-us/windows/package-manager/winget/install)
 

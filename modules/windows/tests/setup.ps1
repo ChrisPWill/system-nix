@@ -27,7 +27,7 @@ $roots = @{
 $stateDir = Join-Path $roots.localappdata 'system-nix/deployment'
 $liveKanata = Join-Path $roots.localappdata 'system-nix/desktop/kanata.exe'
 $liveWezTerm = Join-Path $roots.profile '.wezterm.lua'
-$installed = @{ 'wez.wezterm' = $true }
+$installed = @{ 'wez.wezterm' = $true; 'Git.Git' = $true; 'GitHub.cli' = $true; 'Obsidian.Obsidian' = $true }
 $argumentsById = @{}
 $answers = [Collections.Generic.Queue[object]]::new()
 $invokedModes = [Collections.Generic.List[string]]::new()
@@ -54,6 +54,12 @@ function Invoke-WinGet([string[]]$Arguments, [switch]$ShowOutput) {
     @{ code = 0; output = @() }
 }
 function Invoke-Reload($Actions) {}
+function Update-SetupPath {}
+function Invoke-ObsidianSetup($Bundle, $Hashes, $Roots) {
+    Assert-Equal (Get-FileHashValue (Join-Path $Bundle 'bootstrap/obsidian/Backup.ps1')) $Hashes.'Backup.ps1'
+    Assert-Equal $Roots.profile $roots.profile
+    $invokedModes.Add('Obsidian')
+}
 function Invoke-SetupDesktop($Path, $Mode) {
     Assert-Equal ([IO.File]::Exists($Path)) $true
     $invokedModes.Add($Mode)
@@ -96,22 +102,20 @@ try {
 
     $answers.Enqueue('') # Sign-in entries
     $answers.Enqueue('y') # Deploy files
-    $answers.Enqueue('n') # Skip Obsidian
     $answers.Enqueue('y') # Start desktop
     $answers.Enqueue('y') # Flow Launcher settings
     $answers.Enqueue('') # Completed Flow Launcher settings
     Invoke-WindowsSetup -Bundle $Bundle
-    Assert-Equal ($invokedModes -join ',') 'Startup,Launcher'
+    Assert-Equal ($invokedModes -join ',') 'Obsidian,Startup,Launcher'
     Assert-Equal (Get-FileHashValue $liveWezTerm) (Get-FileHashValue (Join-Path $Bundle 'files/wezterm'))
 
     [IO.File]::WriteAllText($liveKanata, 'different user-supplied binary')
     [IO.File]::WriteAllText((Join-Path $roots.localappdata 'system-nix/desktop/gaming.json'), '[]')
     $before = Get-FileHashValue (Join-Path $stateDir 'current.json')
-    $answers.Enqueue('n') # Skip Obsidian
     Invoke-WindowsSetup -Bundle $Bundle
     Assert-Equal (Get-FileHashValue (Join-Path $stateDir 'current.json')) $before
     Assert-Equal ([IO.File]::ReadAllText($liveKanata)) 'different user-supplied binary'
-    Assert-Equal $invokedModes.Count 2
+    Assert-Equal ($invokedModes -join ',') 'Obsidian,Startup,Launcher,Obsidian'
 
     Invoke-Deployment -Bundle $Bundle -Rollback
     Assert-Equal ([IO.File]::ReadAllText($liveWezTerm)) 'original'

@@ -15,7 +15,8 @@ assert manifest["profile"] == "cwilliams@personal-pc-win"
 assert manifest["retainGenerations"] in range(1, 26)
 assert re.fullmatch(r"[a-f0-9]{64}", manifest["identity"])
 assert {entry["id"] for entry in manifest["packages"].values()} == {
-    "glzr-io.glazewm", "AmN.yasb", "Flow-Launcher.Flow-Launcher", "wez.wezterm"
+    "glzr-io.glazewm", "AmN.yasb", "Flow-Launcher.Flow-Launcher", "wez.wezterm",
+    "Git.Git", "GitHub.cli", "Obsidian.Obsidian",
 }
 assert manifest["packages"]["yasb"]["scope"] == "machine"
 assert manifest["packages"]["glazewm"]["setupInstallerOptions"] == ["Custom_InstallZebar=0"]

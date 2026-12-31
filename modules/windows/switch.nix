@@ -14,19 +14,17 @@ in {
       text = ''
         build_only=false
         setup=false
-        obsidian=false
         args=()
         for arg in "$@"; do
           case "$arg" in
             --build) build_only=true ;;
             --setup) setup=true ;;
-            --obsidian) setup=true; obsidian=true ;;
             --dry-run) args+=(-DryRun) ;;
             --install) args+=(-Install) ;;
             --rollback) args+=(-Rollback) ;;
             --force) args+=(-Force) ;;
             *)
-              printf 'Usage: windows-switch [--setup | --obsidian | --build | --dry-run | --install | --rollback] [--force]\n' >&2
+              printf 'Usage: windows-switch [--setup | --build | --dry-run | --install | --rollback] [--force]\n' >&2
               exit 2 ;;
           esac
         done
@@ -57,9 +55,6 @@ in {
         done
         if "$setup"; then
           script=$(wslpath -w "$bundle/setup.ps1")
-          if "$obsidian"; then
-            exec powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "$script" -Obsidian
-          fi
           exec powershell.exe -NoLogo -NoProfile -ExecutionPolicy Bypass -File "$script"
         fi
         script=$(wslpath -w "$bundle/deploy.ps1")

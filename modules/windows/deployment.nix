@@ -73,7 +73,7 @@ in {
       default = null;
       description = "Pinned Kanata GUI executable offered by guided setup on x64 Windows.";
     };
-    setup.obsidian = mkEnableOption "guided recovery of Obsidian vaults and native Windows sync";
+    setup.obsidian = mkEnableOption "Obsidian vaults, sync and backups during Windows setup";
     packages = mkOption {
       default = {};
       type = types.attrsOf (types.submodule {
