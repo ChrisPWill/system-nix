@@ -1,0 +1,19 @@
+/.git
+/.gitignore
+/.gitattributes
+/.obsidian/workspace*.json
+/.obsidian/cache
+/.trash
+/.stversions
+/.stfolder
+/.stignore
+.DS_Store
+Thumbs.db
+desktop.ini
+(?d).syncthing.*.tmp
+(?d)~syncthing~*.tmp
+*.tmp
+*.swp
+*~
+/.stfolder.removed-*
+/Local Only/

@@ -119,14 +119,21 @@ function Invoke-SetupDesktop($Path, $Mode) {
     if ($LASTEXITCODE -ne 0) { throw "Could not run desktop $Mode. Review the error above and rerun setup or sign in again to refresh PATH." }
 }
 
+. (Join-Path $PSScriptRoot 'obsidian.ps1')
+
 function Invoke-WindowsSetup {
-    param($Bundle)
+    param($Bundle, [switch]$Obsidian)
 
     $roots = Get-WindowsRoots
     $stateDir = Resolve-ManagedPath $roots.localappdata 'system-nix/deployment'
     $state = Read-DeploymentState (Resolve-ManagedPath $stateDir 'current.json')
     Assert-DeploymentReady $state
     $manifest = Read-Bundle $Bundle $roots $stateDir
+    if ($Obsidian) {
+        if (!$manifest.PSObject.Properties['obsidian']) { throw 'Obsidian recovery is disabled for this profile.' }
+        Invoke-ObsidianSetup $Bundle $manifest.obsidian $roots
+        return
+    }
     $files = @($manifest.files | ForEach-Object name)
     Write-Host "Windows desktop setup for $($manifest.profile). You can quit and resume from this command."
     foreach ($package in $manifest.packages.PSObject.Properties) { Install-SetupPackage $package.Value }
@@ -141,6 +148,10 @@ function Invoke-WindowsSetup {
         (Read-SetupChoice 'Apply the file changes above? Replaced files are backed up. [y/q]' @('y', 'q')) -eq 'y'
     }
 
+    if ($manifest.PSObject.Properties['obsidian'] -and
+        (Read-SetupChoice 'Set up Obsidian sync and vault backups? [y/n]' @('y', 'n')) -eq 'y') {
+        Invoke-ObsidianSetup $Bundle $manifest.obsidian $roots
+    }
     if ('desktop-script' -notin $files) { return }
     if ([IO.File]::Exists((Resolve-ManagedPath $roots.localappdata 'system-nix/desktop/gaming.json'))) {
         Write-Host 'Setup is complete. Gaming mode is still active. Run Toggle Gaming Mode from Windows Start when ready to use the desktop.'

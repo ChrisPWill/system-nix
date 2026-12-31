@@ -35,6 +35,7 @@ in
   } (
     assert denied.windows.packages == {} && denied.windows.files == {};
     assert denied.windows.setup.kanataX64 == null;
+    assert !denied.windows.setup.obsidian;
     assert !(desktopOnly.windows.files ? gaming-shortcut);
     assert rejects (invalidFile ".GLZR/glazewm/config.yaml");
     assert lib.all (path: rejects (invalidFile path)) ["../escape" "/absolute" "C:/absolute" "a\\b" "a/CON.txt"]; ''
@@ -47,6 +48,7 @@ in
       pwsh -NoLogo -NoProfile -NonInteractive -File ${../modules/windows/tests/deployment.ps1} -Bundle ${bundle}
       pwsh -NoLogo -NoProfile -NonInteractive -File ${../modules/windows/tests/mode.ps1} -Bundle ${bundle}
       pwsh -NoLogo -NoProfile -NonInteractive -File ${../modules/windows/tests/setup.ps1} -Bundle ${bundle}
+      pwsh -NoLogo -NoProfile -NonInteractive -File ${../modules/windows/tests/obsidian.ps1} -Bundle ${bundle}
       touch "$out"
     ''
   )

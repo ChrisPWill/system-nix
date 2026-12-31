@@ -16,6 +16,7 @@
 
   windows = {
     enable = true;
+    setup.obsidian = config.appApproved.obsidian && config.appApproved.syncthing && config.appApproved.git && config.appApproved.gh;
     profile = "cwilliams@personal-pc-win";
   };
 

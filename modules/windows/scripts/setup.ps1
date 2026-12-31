@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param()
+param([switch]$Obsidian)
 
 [Console]::OutputEncoding = [Text.UTF8Encoding]::new($false)
 
@@ -8,7 +8,7 @@ param()
 . (Join-Path $PSScriptRoot 'setup-workflow.ps1')
 
 try {
-    Invoke-WindowsSetup -Bundle $PSScriptRoot
+    Invoke-WindowsSetup -Bundle $PSScriptRoot -Obsidian:$Obsidian
 } catch {
     [Console]::Error.WriteLine($_.Exception.Message)
     exit 1

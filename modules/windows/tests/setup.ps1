@@ -96,6 +96,7 @@ try {
 
     $answers.Enqueue('') # Sign-in entries
     $answers.Enqueue('y') # Deploy files
+    $answers.Enqueue('n') # Skip Obsidian
     $answers.Enqueue('y') # Start desktop
     $answers.Enqueue('y') # Flow Launcher settings
     $answers.Enqueue('') # Completed Flow Launcher settings
@@ -106,6 +107,7 @@ try {
     [IO.File]::WriteAllText($liveKanata, 'different user-supplied binary')
     [IO.File]::WriteAllText((Join-Path $roots.localappdata 'system-nix/desktop/gaming.json'), '[]')
     $before = Get-FileHashValue (Join-Path $stateDir 'current.json')
+    $answers.Enqueue('n') # Skip Obsidian
     Invoke-WindowsSetup -Bundle $Bundle
     Assert-Equal (Get-FileHashValue (Join-Path $stateDir 'current.json')) $before
     Assert-Equal ([IO.File]::ReadAllText($liveKanata)) 'different user-supplied binary'

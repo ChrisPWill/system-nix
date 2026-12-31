@@ -24,6 +24,11 @@ assert hashlib.sha256(kanata_exe).hexdigest() == manifest["kanataX64Sha256"]
 pe_offset = struct.unpack_from("<I", kanata_exe, 0x3C)[0]
 assert kanata_exe[pe_offset:pe_offset + 4] == b"PE\0\0"
 assert struct.unpack_from("<H", kanata_exe, pe_offset + 4)[0] == 0x8664
+obsidian = bundle / "bootstrap/obsidian"
+assert set(manifest["obsidian"]) == {"Backup.ps1", "BackupLauncher.cs", "Vaults.ps1", "stignore", "syncthing.exe"}
+for name, digest in manifest["obsidian"].items():
+    assert hashlib.sha256((obsidian / name).read_bytes()).hexdigest() == digest
+assert {"/.git", "/.stversions", "/Local Only/"} <= set((obsidian / "stignore").read_text().splitlines())
 destinations = set()
 for entry in manifest["files"]:
     assert entry.keys() == {"name", "owner", "path", "root", "activation", "payload", "sha256"}

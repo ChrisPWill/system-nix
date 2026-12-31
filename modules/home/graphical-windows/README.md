@@ -10,6 +10,8 @@ Keep this repository on the WSL filesystem. Run `sw` once to install the current
 sw --windows --setup
 ```
 
+The personal profile also offers [Obsidian recovery and sync](../../windows/OBSIDIAN.md). Run `sw --windows --obsidian` to repeat just that step.
+
 Setup skips apps that WinGet already detects and asks before launching each missing installer. It waits for the installer and checks the app again. For machine-wide apps, finish any installer dialogs and review the Windows administrator prompt as it appears. The GlazeWM install asks WinGet to exclude Zebar. Setup omits the scope filter on machine-wide installers so WinGet can select YASB's MSI, whose manifest omits scope. [WinGet install](https://learn.microsoft.com/en-us/windows/package-manager/winget/install)
 
 Setup can copy the pinned Kanata GUI WinIOv2 executable on x64 Windows. It keeps any existing `kanata.exe` and walks you through adding the right binary on other architectures. It also walks through sign-in settings, shows the file changes for approval, and offers to start the desktop and open Flow Launcher settings. Quit at a prompt and rerun setup to resume. Package installations and the Kanata executable remain in place after configuration rollback. [Kanata v1.12.0](https://github.com/jtroo/kanata/releases/tag/v1.12.0), [Flow Launcher usage](https://github.com/Flow-Launcher/docs/blob/main/usage-tips.md)
