@@ -1,6 +1,7 @@
 {
   config,
   inputs,
+  lib,
   pkgs,
   ...
 }: {
@@ -16,6 +17,21 @@
 
   windows = {
     enable = true;
+    setup.obsidian = config.appApproved.obsidian && config.appApproved.syncthing && config.appApproved.git && config.appApproved.gh;
+    packages = lib.mkIf config.windows.setup.obsidian {
+      git = {
+        id = "Git.Git";
+        scope = "machine";
+      };
+      gh = {
+        id = "GitHub.cli";
+        scope = "machine";
+      };
+      obsidian = {
+        id = "Obsidian.Obsidian";
+        scope = "user";
+      };
+    };
     profile = "cwilliams@personal-pc-win";
   };
 

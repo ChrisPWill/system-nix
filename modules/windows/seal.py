@@ -10,6 +10,12 @@ for file in manifest["files"]:
 kanata = bundle / "bootstrap/kanata.exe"
 if kanata.is_file():
     manifest["kanataX64Sha256"] = hashlib.sha256(kanata.read_bytes()).hexdigest()
+obsidian = bundle / "bootstrap/obsidian"
+if obsidian.is_dir():
+    manifest["obsidian"] = {
+        path.name: hashlib.sha256(path.read_bytes()).hexdigest()
+        for path in sorted(obsidian.iterdir())
+    }
 identity = {
     "manifest": manifest,
     "scripts": {

@@ -122,6 +122,7 @@
     # Secrets and sync
     "sops"
     "syncthing"
+    "obsidian"
 
     # Media and documents
     "ffmpeg"

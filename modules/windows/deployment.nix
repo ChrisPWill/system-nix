@@ -20,13 +20,14 @@
       && builtins.match " *(con|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³]|conin\\$|conout\\$) *(\\..*)?" (lib.toLower part) == null)
     (lib.splitString "/" path);
   destination = file: lib.toLower "${file.root}/${file.path}";
-  files = lib.mapAttrsToList (name: file:
-    file
-    // {
-      inherit name;
-      payload = "files/${name}";
-    })
-  cfg.files;
+  files =
+    lib.mapAttrsToList (name: file:
+      file
+      // {
+        inherit name;
+        payload = "files/${name}";
+      })
+    cfg.files;
   assertions =
     map (file: {
       assertion =
@@ -72,6 +73,7 @@ in {
       default = null;
       description = "Pinned Kanata GUI executable offered by guided setup on x64 Windows.";
     };
+    setup.obsidian = mkEnableOption "Obsidian vaults, sync and backups during Windows setup";
     packages = mkOption {
       default = {};
       type = types.attrsOf (types.submodule {
@@ -121,21 +123,29 @@ in {
 
     windows.bundle = assert lib.all (entry: lib.assertMsg entry.assertion entry.message) assertions;
       pkgs.runCommand "system-nix-windows" {
-        nativeBuildInputs = [pkgs.python3];
+        nativeBuildInputs = [pkgs.python3 pkgs.unzip];
       } ''
         mkdir -p "$out/files"
         cp ${./scripts}/*.ps1 "$out/"
         ${lib.optionalString (cfg.setup.kanataX64 != null) ''
-          mkdir "$out/bootstrap"
+          mkdir -p "$out/bootstrap"
           cp ${cfg.setup.kanataX64} "$out/bootstrap/kanata.exe"
         ''}
+        ${lib.optionalString cfg.setup.obsidian ''
+          mkdir -p "$out/bootstrap/obsidian"
+          cp ${./obsidian}/* "$out/bootstrap/obsidian/"
+          unzip -p ${pkgs.fetchurl {
+            url = "https://github.com/syncthing/syncthing/releases/download/v2.2.0/syncthing-windows-amd64-v2.2.0.zip";
+            hash = "sha256-sdIx3jZW8/AWDwysiMZlLajlaIJ5cae0GLLAfeMYQxU=";
+          }} syncthing-windows-amd64-v2.2.0/syncthing.exe > "$out/bootstrap/obsidian/syncthing.exe"
+        ''}
         ${lib.concatMapStringsSep "\n" (file: let
-          source =
-            if file.source == null
-            then pkgs.writeText file.name file.text
-            else file.source;
-        in "cp ${lib.escapeShellArg "${source}"} \"$out\"/${lib.escapeShellArg file.payload}")
-        files}
+            source =
+              if file.source == null
+              then pkgs.writeText file.name file.text
+              else file.source;
+          in "cp ${lib.escapeShellArg "${source}"} \"$out\"/${lib.escapeShellArg file.payload}")
+          files}
         python ${./seal.py} ${manifest} "$out"
       '';
   };
